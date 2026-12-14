@@ -14,6 +14,8 @@ import { Route as AppRouteImport } from './routes/app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as SignupRouteImport } from './routes/signup'
+import { Route as SlugIndexRouteImport } from './routes/$slug.index'
+import { Route as SlugRoomRouteImport } from './routes/$slug.room'
 import { Route as ApiStorageRouteImport } from './routes/api/storage'
 import { Route as ApiStorageExportRouteImport } from './routes/api/storage-export'
 import { Route as AppIndexRouteImport } from './routes/app.index'
@@ -44,10 +46,15 @@ import { Route as AppWebinarsRouteImport } from './routes/app.webinars'
 import { Route as ImpTokenRouteImport } from './routes/imp.$token'
 import { Route as InvoiceTokenRouteImport } from './routes/invoice.$token'
 import { Route as VerifyCodeRouteImport } from './routes/verify.$code'
-import { Route as WebinarSlugRouteImport } from './routes/webinar.$slug'
+import { Route as ApiGoogleDriveAuthRouteImport } from './routes/api/google-drive/auth'
+import { Route as ApiGoogleDriveCallbackRouteImport } from './routes/api/google-drive/callback'
 import { Route as ApiPublicSocialLeadHookRouteImport } from './routes/api/public/social-lead-hook'
+import { Route as ApiPublicWebinarAttendRouteImport } from './routes/api/public/webinar-attend'
+import { Route as ApiPublicWebinarOnRegisterRouteImport } from './routes/api/public/webinar-on-register'
 import { Route as ApiPublicWebinarRegisterHookRouteImport } from './routes/api/public/webinar-register-hook'
 import { Route as ApiPublicWebinarRemindersRouteImport } from './routes/api/public/webinar-reminders'
+import { Route as ApiPublicWebinarTrackerEventRouteImport } from './routes/api/public/webinar-tracker-event'
+import { Route as ApiWebinarsIntegrationsStatusRouteImport } from './routes/api/webinars/integrations-status'
 import { Route as AppAcademyIndexRouteImport } from './routes/app.academy.index'
 import { Route as AppAcademyBatchesRouteImport } from './routes/app.academy.batches'
 import { Route as AppAcademyCertificatesRouteImport } from './routes/app.academy.certificates'
@@ -98,6 +105,11 @@ import { Route as AppStateFranchisesStateFranchiseIdRouteImport } from './routes
 import { Route as AppWebinarsIndexRouteImport } from './routes/app.webinars.index'
 import { Route as AppWebinarsWebinarIdRouteImport } from './routes/app.webinars.$webinarId'
 import { Route as AppWebinarsAnalyticsRouteImport } from './routes/app.webinars.analytics'
+import { Route as WebinarSlugIndexRouteImport } from './routes/webinar.$slug.index'
+import { Route as WebinarSlugRoomRouteImport } from './routes/webinar.$slug.room'
+import { Route as ApiWebinarsWebinarIdCalendarSyncRouteImport } from './routes/api/webinars/$webinarId/calendar-sync'
+import { Route as ApiWebinarsWebinarIdShareRecordingRouteImport } from './routes/api/webinars/$webinarId/share-recording'
+import { Route as ApiWebinarsWebinarIdUploadRecordingRouteImport } from './routes/api/webinars/$webinarId/upload-recording'
 import { Route as AppAcademyBatchesBatchIdRouteImport } from './routes/app.academy.batches.$batchId'
 import { Route as AppBillingInvoicesInvoiceIdRouteImport } from './routes/app.billing.invoices.$invoiceId'
 import { Route as AppPosOrdersOrderIdRouteImport } from './routes/app.pos.orders.$orderId'
@@ -125,6 +137,16 @@ const PricingRoute = PricingRouteImport.update({
 const SignupRoute = SignupRouteImport.update({
   id: '/signup',
   path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SlugIndexRoute = SlugIndexRouteImport.update({
+  id: '/$slug/',
+  path: '/$slug/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SlugRoomRoute = SlugRoomRouteImport.update({
+  id: '/$slug/room',
+  path: '/$slug/room',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiStorageRoute = ApiStorageRouteImport.update({
@@ -278,9 +300,14 @@ const VerifyCodeRoute = VerifyCodeRouteImport.update({
   path: '/verify/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
-const WebinarSlugRoute = WebinarSlugRouteImport.update({
-  id: '/webinar/$slug',
-  path: '/webinar/$slug',
+const ApiGoogleDriveAuthRoute = ApiGoogleDriveAuthRouteImport.update({
+  id: '/api/google-drive/auth',
+  path: '/api/google-drive/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiGoogleDriveCallbackRoute = ApiGoogleDriveCallbackRouteImport.update({
+  id: '/api/google-drive/callback',
+  path: '/api/google-drive/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicSocialLeadHookRoute = ApiPublicSocialLeadHookRouteImport.update({
@@ -288,6 +315,17 @@ const ApiPublicSocialLeadHookRoute = ApiPublicSocialLeadHookRouteImport.update({
   path: '/api/public/social-lead-hook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicWebinarAttendRoute = ApiPublicWebinarAttendRouteImport.update({
+  id: '/api/public/webinar-attend',
+  path: '/api/public/webinar-attend',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicWebinarOnRegisterRoute =
+  ApiPublicWebinarOnRegisterRouteImport.update({
+    id: '/api/public/webinar-on-register',
+    path: '/api/public/webinar-on-register',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicWebinarRegisterHookRoute =
   ApiPublicWebinarRegisterHookRouteImport.update({
     id: '/api/public/webinar-register-hook',
@@ -298,6 +336,18 @@ const ApiPublicWebinarRemindersRoute =
   ApiPublicWebinarRemindersRouteImport.update({
     id: '/api/public/webinar-reminders',
     path: '/api/public/webinar-reminders',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicWebinarTrackerEventRoute =
+  ApiPublicWebinarTrackerEventRouteImport.update({
+    id: '/api/public/webinar-tracker-event',
+    path: '/api/public/webinar-tracker-event',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiWebinarsIntegrationsStatusRoute =
+  ApiWebinarsIntegrationsStatusRouteImport.update({
+    id: '/api/webinars/integrations-status',
+    path: '/api/webinars/integrations-status',
     getParentRoute: () => rootRouteImport,
   } as any)
 const AppAcademyIndexRoute = AppAcademyIndexRouteImport.update({
@@ -556,6 +606,34 @@ const AppWebinarsAnalyticsRoute = AppWebinarsAnalyticsRouteImport.update({
   path: '/analytics',
   getParentRoute: () => AppWebinarsRoute,
 } as any)
+const WebinarSlugIndexRoute = WebinarSlugIndexRouteImport.update({
+  id: '/webinar/$slug/',
+  path: '/webinar/$slug/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WebinarSlugRoomRoute = WebinarSlugRoomRouteImport.update({
+  id: '/webinar/$slug/room',
+  path: '/webinar/$slug/room',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWebinarsWebinarIdCalendarSyncRoute =
+  ApiWebinarsWebinarIdCalendarSyncRouteImport.update({
+    id: '/api/webinars/$webinarId/calendar-sync',
+    path: '/api/webinars/$webinarId/calendar-sync',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiWebinarsWebinarIdShareRecordingRoute =
+  ApiWebinarsWebinarIdShareRecordingRouteImport.update({
+    id: '/api/webinars/$webinarId/share-recording',
+    path: '/api/webinars/$webinarId/share-recording',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiWebinarsWebinarIdUploadRecordingRoute =
+  ApiWebinarsWebinarIdUploadRecordingRouteImport.update({
+    id: '/api/webinars/$webinarId/upload-recording',
+    path: '/api/webinars/$webinarId/upload-recording',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AppAcademyBatchesBatchIdRoute =
   AppAcademyBatchesBatchIdRouteImport.update({
     id: '/$batchId',
@@ -580,6 +658,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/pricing': typeof PricingRoute
   '/signup': typeof SignupRoute
+  '/$slug/room': typeof SlugRoomRoute
   '/api/storage': typeof ApiStorageRoute
   '/api/storage-export': typeof ApiStorageExportRoute
   '/app/academy': typeof AppAcademyRouteWithChildren
@@ -609,11 +688,17 @@ export interface FileRoutesByFullPath {
   '/imp/$token': typeof ImpTokenRoute
   '/invoice/$token': typeof InvoiceTokenRoute
   '/verify/$code': typeof VerifyCodeRoute
-  '/webinar/$slug': typeof WebinarSlugRoute
+  '/$slug/': typeof SlugIndexRoute
   '/app/': typeof AppIndexRoute
+  '/api/google-drive/auth': typeof ApiGoogleDriveAuthRoute
+  '/api/google-drive/callback': typeof ApiGoogleDriveCallbackRoute
   '/api/public/social-lead-hook': typeof ApiPublicSocialLeadHookRoute
+  '/api/public/webinar-attend': typeof ApiPublicWebinarAttendRoute
+  '/api/public/webinar-on-register': typeof ApiPublicWebinarOnRegisterRoute
   '/api/public/webinar-register-hook': typeof ApiPublicWebinarRegisterHookRoute
   '/api/public/webinar-reminders': typeof ApiPublicWebinarRemindersRoute
+  '/api/public/webinar-tracker-event': typeof ApiPublicWebinarTrackerEventRoute
+  '/api/webinars/integrations-status': typeof ApiWebinarsIntegrationsStatusRoute
   '/app/academy/batches': typeof AppAcademyBatchesRouteWithChildren
   '/app/academy/certificates': typeof AppAcademyCertificatesRoute
   '/app/academy/courses': typeof AppAcademyCoursesRoute
@@ -656,6 +741,7 @@ export interface FileRoutesByFullPath {
   '/app/state-franchises/$stateFranchiseId': typeof AppStateFranchisesStateFranchiseIdRoute
   '/app/webinars/$webinarId': typeof AppWebinarsWebinarIdRoute
   '/app/webinars/analytics': typeof AppWebinarsAnalyticsRoute
+  '/webinar/$slug/room': typeof WebinarSlugRoomRoute
   '/app/academy/': typeof AppAcademyIndexRoute
   '/app/finance/': typeof AppFinanceIndexRoute
   '/app/franchise-products/': typeof AppFranchiseProductsIndexRoute
@@ -664,6 +750,10 @@ export interface FileRoutesByFullPath {
   '/app/pos/': typeof AppPosIndexRoute
   '/app/settings/': typeof AppSettingsIndexRoute
   '/app/webinars/': typeof AppWebinarsIndexRoute
+  '/webinar/$slug/': typeof WebinarSlugIndexRoute
+  '/api/webinars/$webinarId/calendar-sync': typeof ApiWebinarsWebinarIdCalendarSyncRoute
+  '/api/webinars/$webinarId/share-recording': typeof ApiWebinarsWebinarIdShareRecordingRoute
+  '/api/webinars/$webinarId/upload-recording': typeof ApiWebinarsWebinarIdUploadRecordingRoute
   '/app/academy/batches/$batchId': typeof AppAcademyBatchesBatchIdRoute
   '/app/billing/invoices/$invoiceId': typeof AppBillingInvoicesInvoiceIdRoute
   '/app/pos/orders/$orderId': typeof AppPosOrdersOrderIdRoute
@@ -673,6 +763,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/pricing': typeof PricingRoute
   '/signup': typeof SignupRoute
+  '/$slug/room': typeof SlugRoomRoute
   '/api/storage': typeof ApiStorageRoute
   '/api/storage-export': typeof ApiStorageExportRoute
   '/app/accounts': typeof AppAccountsRoute
@@ -695,11 +786,17 @@ export interface FileRoutesByTo {
   '/imp/$token': typeof ImpTokenRoute
   '/invoice/$token': typeof InvoiceTokenRoute
   '/verify/$code': typeof VerifyCodeRoute
-  '/webinar/$slug': typeof WebinarSlugRoute
+  '/$slug': typeof SlugIndexRoute
   '/app': typeof AppIndexRoute
+  '/api/google-drive/auth': typeof ApiGoogleDriveAuthRoute
+  '/api/google-drive/callback': typeof ApiGoogleDriveCallbackRoute
   '/api/public/social-lead-hook': typeof ApiPublicSocialLeadHookRoute
+  '/api/public/webinar-attend': typeof ApiPublicWebinarAttendRoute
+  '/api/public/webinar-on-register': typeof ApiPublicWebinarOnRegisterRoute
   '/api/public/webinar-register-hook': typeof ApiPublicWebinarRegisterHookRoute
   '/api/public/webinar-reminders': typeof ApiPublicWebinarRemindersRoute
+  '/api/public/webinar-tracker-event': typeof ApiPublicWebinarTrackerEventRoute
+  '/api/webinars/integrations-status': typeof ApiWebinarsIntegrationsStatusRoute
   '/app/academy/batches': typeof AppAcademyBatchesRouteWithChildren
   '/app/academy/certificates': typeof AppAcademyCertificatesRoute
   '/app/academy/courses': typeof AppAcademyCoursesRoute
@@ -742,6 +839,7 @@ export interface FileRoutesByTo {
   '/app/state-franchises/$stateFranchiseId': typeof AppStateFranchisesStateFranchiseIdRoute
   '/app/webinars/$webinarId': typeof AppWebinarsWebinarIdRoute
   '/app/webinars/analytics': typeof AppWebinarsAnalyticsRoute
+  '/webinar/$slug/room': typeof WebinarSlugRoomRoute
   '/app/academy': typeof AppAcademyIndexRoute
   '/app/finance': typeof AppFinanceIndexRoute
   '/app/franchise-products': typeof AppFranchiseProductsIndexRoute
@@ -750,6 +848,10 @@ export interface FileRoutesByTo {
   '/app/pos': typeof AppPosIndexRoute
   '/app/settings': typeof AppSettingsIndexRoute
   '/app/webinars': typeof AppWebinarsIndexRoute
+  '/webinar/$slug': typeof WebinarSlugIndexRoute
+  '/api/webinars/$webinarId/calendar-sync': typeof ApiWebinarsWebinarIdCalendarSyncRoute
+  '/api/webinars/$webinarId/share-recording': typeof ApiWebinarsWebinarIdShareRecordingRoute
+  '/api/webinars/$webinarId/upload-recording': typeof ApiWebinarsWebinarIdUploadRecordingRoute
   '/app/academy/batches/$batchId': typeof AppAcademyBatchesBatchIdRoute
   '/app/billing/invoices/$invoiceId': typeof AppBillingInvoicesInvoiceIdRoute
   '/app/pos/orders/$orderId': typeof AppPosOrdersOrderIdRoute
@@ -761,6 +863,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/pricing': typeof PricingRoute
   '/signup': typeof SignupRoute
+  '/$slug/room': typeof SlugRoomRoute
   '/api/storage': typeof ApiStorageRoute
   '/api/storage-export': typeof ApiStorageExportRoute
   '/app/academy': typeof AppAcademyRouteWithChildren
@@ -790,11 +893,17 @@ export interface FileRoutesById {
   '/imp/$token': typeof ImpTokenRoute
   '/invoice/$token': typeof InvoiceTokenRoute
   '/verify/$code': typeof VerifyCodeRoute
-  '/webinar/$slug': typeof WebinarSlugRoute
+  '/$slug/': typeof SlugIndexRoute
   '/app/': typeof AppIndexRoute
+  '/api/google-drive/auth': typeof ApiGoogleDriveAuthRoute
+  '/api/google-drive/callback': typeof ApiGoogleDriveCallbackRoute
   '/api/public/social-lead-hook': typeof ApiPublicSocialLeadHookRoute
+  '/api/public/webinar-attend': typeof ApiPublicWebinarAttendRoute
+  '/api/public/webinar-on-register': typeof ApiPublicWebinarOnRegisterRoute
   '/api/public/webinar-register-hook': typeof ApiPublicWebinarRegisterHookRoute
   '/api/public/webinar-reminders': typeof ApiPublicWebinarRemindersRoute
+  '/api/public/webinar-tracker-event': typeof ApiPublicWebinarTrackerEventRoute
+  '/api/webinars/integrations-status': typeof ApiWebinarsIntegrationsStatusRoute
   '/app/academy/batches': typeof AppAcademyBatchesRouteWithChildren
   '/app/academy/certificates': typeof AppAcademyCertificatesRoute
   '/app/academy/courses': typeof AppAcademyCoursesRoute
@@ -837,6 +946,7 @@ export interface FileRoutesById {
   '/app/state-franchises/$stateFranchiseId': typeof AppStateFranchisesStateFranchiseIdRoute
   '/app/webinars/$webinarId': typeof AppWebinarsWebinarIdRoute
   '/app/webinars/analytics': typeof AppWebinarsAnalyticsRoute
+  '/webinar/$slug/room': typeof WebinarSlugRoomRoute
   '/app/academy/': typeof AppAcademyIndexRoute
   '/app/finance/': typeof AppFinanceIndexRoute
   '/app/franchise-products/': typeof AppFranchiseProductsIndexRoute
@@ -845,6 +955,10 @@ export interface FileRoutesById {
   '/app/pos/': typeof AppPosIndexRoute
   '/app/settings/': typeof AppSettingsIndexRoute
   '/app/webinars/': typeof AppWebinarsIndexRoute
+  '/webinar/$slug/': typeof WebinarSlugIndexRoute
+  '/api/webinars/$webinarId/calendar-sync': typeof ApiWebinarsWebinarIdCalendarSyncRoute
+  '/api/webinars/$webinarId/share-recording': typeof ApiWebinarsWebinarIdShareRecordingRoute
+  '/api/webinars/$webinarId/upload-recording': typeof ApiWebinarsWebinarIdUploadRecordingRoute
   '/app/academy/batches/$batchId': typeof AppAcademyBatchesBatchIdRoute
   '/app/billing/invoices/$invoiceId': typeof AppBillingInvoicesInvoiceIdRoute
   '/app/pos/orders/$orderId': typeof AppPosOrdersOrderIdRoute
@@ -857,6 +971,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/pricing'
     | '/signup'
+    | '/$slug/room'
     | '/api/storage'
     | '/api/storage-export'
     | '/app/academy'
@@ -886,11 +1001,17 @@ export interface FileRouteTypes {
     | '/imp/$token'
     | '/invoice/$token'
     | '/verify/$code'
-    | '/webinar/$slug'
+    | '/$slug/'
     | '/app/'
+    | '/api/google-drive/auth'
+    | '/api/google-drive/callback'
     | '/api/public/social-lead-hook'
+    | '/api/public/webinar-attend'
+    | '/api/public/webinar-on-register'
     | '/api/public/webinar-register-hook'
     | '/api/public/webinar-reminders'
+    | '/api/public/webinar-tracker-event'
+    | '/api/webinars/integrations-status'
     | '/app/academy/batches'
     | '/app/academy/certificates'
     | '/app/academy/courses'
@@ -933,6 +1054,7 @@ export interface FileRouteTypes {
     | '/app/state-franchises/$stateFranchiseId'
     | '/app/webinars/$webinarId'
     | '/app/webinars/analytics'
+    | '/webinar/$slug/room'
     | '/app/academy/'
     | '/app/finance/'
     | '/app/franchise-products/'
@@ -941,6 +1063,10 @@ export interface FileRouteTypes {
     | '/app/pos/'
     | '/app/settings/'
     | '/app/webinars/'
+    | '/webinar/$slug/'
+    | '/api/webinars/$webinarId/calendar-sync'
+    | '/api/webinars/$webinarId/share-recording'
+    | '/api/webinars/$webinarId/upload-recording'
     | '/app/academy/batches/$batchId'
     | '/app/billing/invoices/$invoiceId'
     | '/app/pos/orders/$orderId'
@@ -950,6 +1076,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/pricing'
     | '/signup'
+    | '/$slug/room'
     | '/api/storage'
     | '/api/storage-export'
     | '/app/accounts'
@@ -972,11 +1099,17 @@ export interface FileRouteTypes {
     | '/imp/$token'
     | '/invoice/$token'
     | '/verify/$code'
-    | '/webinar/$slug'
+    | '/$slug'
     | '/app'
+    | '/api/google-drive/auth'
+    | '/api/google-drive/callback'
     | '/api/public/social-lead-hook'
+    | '/api/public/webinar-attend'
+    | '/api/public/webinar-on-register'
     | '/api/public/webinar-register-hook'
     | '/api/public/webinar-reminders'
+    | '/api/public/webinar-tracker-event'
+    | '/api/webinars/integrations-status'
     | '/app/academy/batches'
     | '/app/academy/certificates'
     | '/app/academy/courses'
@@ -1019,6 +1152,7 @@ export interface FileRouteTypes {
     | '/app/state-franchises/$stateFranchiseId'
     | '/app/webinars/$webinarId'
     | '/app/webinars/analytics'
+    | '/webinar/$slug/room'
     | '/app/academy'
     | '/app/finance'
     | '/app/franchise-products'
@@ -1027,6 +1161,10 @@ export interface FileRouteTypes {
     | '/app/pos'
     | '/app/settings'
     | '/app/webinars'
+    | '/webinar/$slug'
+    | '/api/webinars/$webinarId/calendar-sync'
+    | '/api/webinars/$webinarId/share-recording'
+    | '/api/webinars/$webinarId/upload-recording'
     | '/app/academy/batches/$batchId'
     | '/app/billing/invoices/$invoiceId'
     | '/app/pos/orders/$orderId'
@@ -1037,6 +1175,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/pricing'
     | '/signup'
+    | '/$slug/room'
     | '/api/storage'
     | '/api/storage-export'
     | '/app/academy'
@@ -1066,11 +1205,17 @@ export interface FileRouteTypes {
     | '/imp/$token'
     | '/invoice/$token'
     | '/verify/$code'
-    | '/webinar/$slug'
+    | '/$slug/'
     | '/app/'
+    | '/api/google-drive/auth'
+    | '/api/google-drive/callback'
     | '/api/public/social-lead-hook'
+    | '/api/public/webinar-attend'
+    | '/api/public/webinar-on-register'
     | '/api/public/webinar-register-hook'
     | '/api/public/webinar-reminders'
+    | '/api/public/webinar-tracker-event'
+    | '/api/webinars/integrations-status'
     | '/app/academy/batches'
     | '/app/academy/certificates'
     | '/app/academy/courses'
@@ -1113,6 +1258,7 @@ export interface FileRouteTypes {
     | '/app/state-franchises/$stateFranchiseId'
     | '/app/webinars/$webinarId'
     | '/app/webinars/analytics'
+    | '/webinar/$slug/room'
     | '/app/academy/'
     | '/app/finance/'
     | '/app/franchise-products/'
@@ -1121,6 +1267,10 @@ export interface FileRouteTypes {
     | '/app/pos/'
     | '/app/settings/'
     | '/app/webinars/'
+    | '/webinar/$slug/'
+    | '/api/webinars/$webinarId/calendar-sync'
+    | '/api/webinars/$webinarId/share-recording'
+    | '/api/webinars/$webinarId/upload-recording'
     | '/app/academy/batches/$batchId'
     | '/app/billing/invoices/$invoiceId'
     | '/app/pos/orders/$orderId'
@@ -1132,15 +1282,27 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   PricingRoute: typeof PricingRoute
   SignupRoute: typeof SignupRoute
+  SlugRoomRoute: typeof SlugRoomRoute
   ApiStorageRoute: typeof ApiStorageRoute
   ApiStorageExportRoute: typeof ApiStorageExportRoute
   ImpTokenRoute: typeof ImpTokenRoute
   InvoiceTokenRoute: typeof InvoiceTokenRoute
   VerifyCodeRoute: typeof VerifyCodeRoute
-  WebinarSlugRoute: typeof WebinarSlugRoute
+  SlugIndexRoute: typeof SlugIndexRoute
+  ApiGoogleDriveAuthRoute: typeof ApiGoogleDriveAuthRoute
+  ApiGoogleDriveCallbackRoute: typeof ApiGoogleDriveCallbackRoute
   ApiPublicSocialLeadHookRoute: typeof ApiPublicSocialLeadHookRoute
+  ApiPublicWebinarAttendRoute: typeof ApiPublicWebinarAttendRoute
+  ApiPublicWebinarOnRegisterRoute: typeof ApiPublicWebinarOnRegisterRoute
   ApiPublicWebinarRegisterHookRoute: typeof ApiPublicWebinarRegisterHookRoute
   ApiPublicWebinarRemindersRoute: typeof ApiPublicWebinarRemindersRoute
+  ApiPublicWebinarTrackerEventRoute: typeof ApiPublicWebinarTrackerEventRoute
+  ApiWebinarsIntegrationsStatusRoute: typeof ApiWebinarsIntegrationsStatusRoute
+  WebinarSlugRoomRoute: typeof WebinarSlugRoomRoute
+  WebinarSlugIndexRoute: typeof WebinarSlugIndexRoute
+  ApiWebinarsWebinarIdCalendarSyncRoute: typeof ApiWebinarsWebinarIdCalendarSyncRoute
+  ApiWebinarsWebinarIdShareRecordingRoute: typeof ApiWebinarsWebinarIdShareRecordingRoute
+  ApiWebinarsWebinarIdUploadRecordingRoute: typeof ApiWebinarsWebinarIdUploadRecordingRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1178,6 +1340,20 @@ declare module '@tanstack/react-router' {
       path: '/signup'
       fullPath: '/signup'
       preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$slug/': {
+      id: '/$slug/'
+      path: '/$slug'
+      fullPath: '/$slug/'
+      preLoaderRoute: typeof SlugIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$slug/room': {
+      id: '/$slug/room'
+      path: '/$slug/room'
+      fullPath: '/$slug/room'
+      preLoaderRoute: typeof SlugRoomRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/storage': {
@@ -1390,11 +1566,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VerifyCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/webinar/$slug': {
-      id: '/webinar/$slug'
-      path: '/webinar/$slug'
-      fullPath: '/webinar/$slug'
-      preLoaderRoute: typeof WebinarSlugRouteImport
+    '/api/google-drive/auth': {
+      id: '/api/google-drive/auth'
+      path: '/api/google-drive/auth'
+      fullPath: '/api/google-drive/auth'
+      preLoaderRoute: typeof ApiGoogleDriveAuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/google-drive/callback': {
+      id: '/api/google-drive/callback'
+      path: '/api/google-drive/callback'
+      fullPath: '/api/google-drive/callback'
+      preLoaderRoute: typeof ApiGoogleDriveCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/social-lead-hook': {
@@ -1402,6 +1585,20 @@ declare module '@tanstack/react-router' {
       path: '/api/public/social-lead-hook'
       fullPath: '/api/public/social-lead-hook'
       preLoaderRoute: typeof ApiPublicSocialLeadHookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/webinar-attend': {
+      id: '/api/public/webinar-attend'
+      path: '/api/public/webinar-attend'
+      fullPath: '/api/public/webinar-attend'
+      preLoaderRoute: typeof ApiPublicWebinarAttendRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/webinar-on-register': {
+      id: '/api/public/webinar-on-register'
+      path: '/api/public/webinar-on-register'
+      fullPath: '/api/public/webinar-on-register'
+      preLoaderRoute: typeof ApiPublicWebinarOnRegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/webinar-register-hook': {
@@ -1416,6 +1613,20 @@ declare module '@tanstack/react-router' {
       path: '/api/public/webinar-reminders'
       fullPath: '/api/public/webinar-reminders'
       preLoaderRoute: typeof ApiPublicWebinarRemindersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/webinar-tracker-event': {
+      id: '/api/public/webinar-tracker-event'
+      path: '/api/public/webinar-tracker-event'
+      fullPath: '/api/public/webinar-tracker-event'
+      preLoaderRoute: typeof ApiPublicWebinarTrackerEventRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/webinars/integrations-status': {
+      id: '/api/webinars/integrations-status'
+      path: '/api/webinars/integrations-status'
+      fullPath: '/api/webinars/integrations-status'
+      preLoaderRoute: typeof ApiWebinarsIntegrationsStatusRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/academy/': {
@@ -1768,6 +1979,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWebinarsAnalyticsRouteImport
       parentRoute: typeof AppWebinarsRoute
     }
+    '/webinar/$slug/': {
+      id: '/webinar/$slug/'
+      path: '/webinar/$slug'
+      fullPath: '/webinar/$slug/'
+      preLoaderRoute: typeof WebinarSlugIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/webinar/$slug/room': {
+      id: '/webinar/$slug/room'
+      path: '/webinar/$slug/room'
+      fullPath: '/webinar/$slug/room'
+      preLoaderRoute: typeof WebinarSlugRoomRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/webinars/$webinarId/calendar-sync': {
+      id: '/api/webinars/$webinarId/calendar-sync'
+      path: '/api/webinars/$webinarId/calendar-sync'
+      fullPath: '/api/webinars/$webinarId/calendar-sync'
+      preLoaderRoute: typeof ApiWebinarsWebinarIdCalendarSyncRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/webinars/$webinarId/share-recording': {
+      id: '/api/webinars/$webinarId/share-recording'
+      path: '/api/webinars/$webinarId/share-recording'
+      fullPath: '/api/webinars/$webinarId/share-recording'
+      preLoaderRoute: typeof ApiWebinarsWebinarIdShareRecordingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/webinars/$webinarId/upload-recording': {
+      id: '/api/webinars/$webinarId/upload-recording'
+      path: '/api/webinars/$webinarId/upload-recording'
+      fullPath: '/api/webinars/$webinarId/upload-recording'
+      preLoaderRoute: typeof ApiWebinarsWebinarIdUploadRecordingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/academy/batches/$batchId': {
       id: '/app/academy/batches/$batchId'
       path: '/$batchId'
@@ -2097,15 +2343,29 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   PricingRoute: PricingRoute,
   SignupRoute: SignupRoute,
+  SlugRoomRoute: SlugRoomRoute,
   ApiStorageRoute: ApiStorageRoute,
   ApiStorageExportRoute: ApiStorageExportRoute,
   ImpTokenRoute: ImpTokenRoute,
   InvoiceTokenRoute: InvoiceTokenRoute,
   VerifyCodeRoute: VerifyCodeRoute,
-  WebinarSlugRoute: WebinarSlugRoute,
+  SlugIndexRoute: SlugIndexRoute,
+  ApiGoogleDriveAuthRoute: ApiGoogleDriveAuthRoute,
+  ApiGoogleDriveCallbackRoute: ApiGoogleDriveCallbackRoute,
   ApiPublicSocialLeadHookRoute: ApiPublicSocialLeadHookRoute,
+  ApiPublicWebinarAttendRoute: ApiPublicWebinarAttendRoute,
+  ApiPublicWebinarOnRegisterRoute: ApiPublicWebinarOnRegisterRoute,
   ApiPublicWebinarRegisterHookRoute: ApiPublicWebinarRegisterHookRoute,
   ApiPublicWebinarRemindersRoute: ApiPublicWebinarRemindersRoute,
+  ApiPublicWebinarTrackerEventRoute: ApiPublicWebinarTrackerEventRoute,
+  ApiWebinarsIntegrationsStatusRoute: ApiWebinarsIntegrationsStatusRoute,
+  WebinarSlugRoomRoute: WebinarSlugRoomRoute,
+  WebinarSlugIndexRoute: WebinarSlugIndexRoute,
+  ApiWebinarsWebinarIdCalendarSyncRoute: ApiWebinarsWebinarIdCalendarSyncRoute,
+  ApiWebinarsWebinarIdShareRecordingRoute:
+    ApiWebinarsWebinarIdShareRecordingRoute,
+  ApiWebinarsWebinarIdUploadRecordingRoute:
+    ApiWebinarsWebinarIdUploadRecordingRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

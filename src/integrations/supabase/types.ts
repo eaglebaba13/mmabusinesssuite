@@ -4577,6 +4577,108 @@ export type Database = {
         }
         Relationships: []
       }
+      webinar_global_integrations: {
+        Row: {
+          custom_tracker_name: string | null
+          ga4_measurement_id: string | null
+          google_calendar_enabled: boolean
+          google_calendar_id: string | null
+          google_connected_email: string | null
+          google_drive_connected: boolean
+          google_drive_folder_id: string | null
+          hubspot_enabled: boolean
+          id: number
+          meta_pixel_id: string | null
+          slack_enabled: boolean
+          updated_at: string
+          whatsapp_enabled: boolean
+        }
+        Insert: {
+          custom_tracker_name?: string | null
+          ga4_measurement_id?: string | null
+          google_calendar_enabled?: boolean
+          google_calendar_id?: string | null
+          google_connected_email?: string | null
+          google_drive_connected?: boolean
+          google_drive_folder_id?: string | null
+          hubspot_enabled?: boolean
+          id?: number
+          meta_pixel_id?: string | null
+          slack_enabled?: boolean
+          updated_at?: string
+          whatsapp_enabled?: boolean
+        }
+        Update: {
+          custom_tracker_name?: string | null
+          ga4_measurement_id?: string | null
+          google_calendar_enabled?: boolean
+          google_calendar_id?: string | null
+          google_connected_email?: string | null
+          google_drive_connected?: boolean
+          google_drive_folder_id?: string | null
+          hubspot_enabled?: boolean
+          id?: number
+          meta_pixel_id?: string | null
+          slack_enabled?: boolean
+          updated_at?: string
+          whatsapp_enabled?: boolean
+        }
+        Relationships: []
+      }
+      webinar_notification_logs: {
+        Row: {
+          channel: string
+          created_at: string
+          error_message: string | null
+          event_type: string
+          id: string
+          provider_message_id: string | null
+          recipient: string
+          registration_id: string | null
+          status: string
+          webinar_id: string
+        }
+        Insert: {
+          channel: string
+          created_at?: string
+          error_message?: string | null
+          event_type: string
+          id?: string
+          provider_message_id?: string | null
+          recipient: string
+          registration_id?: string | null
+          status?: string
+          webinar_id: string
+        }
+        Update: {
+          channel?: string
+          created_at?: string
+          error_message?: string | null
+          event_type?: string
+          id?: string
+          provider_message_id?: string | null
+          recipient?: string
+          registration_id?: string | null
+          status?: string
+          webinar_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "webinar_notification_logs_registration_id_fkey"
+            columns: ["registration_id"]
+            isOneToOne: false
+            referencedRelation: "webinar_registrations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "webinar_notification_logs_webinar_id_fkey"
+            columns: ["webinar_id"]
+            isOneToOne: false
+            referencedRelation: "webinars"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       webinar_registrations: {
         Row: {
           attended: boolean
@@ -4648,69 +4750,239 @@ export type Database = {
           },
         ]
       }
+      webinar_room_messages: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          is_answered: boolean
+          kind: string
+          sender_name: string
+          sender_role: string
+          webinar_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          is_answered?: boolean
+          kind?: string
+          sender_name: string
+          sender_role?: string
+          webinar_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          is_answered?: boolean
+          kind?: string
+          sender_name?: string
+          sender_role?: string
+          webinar_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "webinar_room_messages_webinar_id_fkey"
+            columns: ["webinar_id"]
+            isOneToOne: false
+            referencedRelation: "webinars"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      webinar_room_participants: {
+        Row: {
+          display_name: string
+          email: string | null
+          hand_raised: boolean
+          hand_raised_at: string | null
+          id: string
+          is_muted: boolean
+          joined_at: string
+          left_at: string | null
+          mic_allowed: boolean
+          registration_id: string | null
+          role: string
+          user_id: string | null
+          webinar_id: string
+        }
+        Insert: {
+          display_name: string
+          email?: string | null
+          hand_raised?: boolean
+          hand_raised_at?: string | null
+          id?: string
+          is_muted?: boolean
+          joined_at?: string
+          left_at?: string | null
+          mic_allowed?: boolean
+          registration_id?: string | null
+          role?: string
+          user_id?: string | null
+          webinar_id: string
+        }
+        Update: {
+          display_name?: string
+          email?: string | null
+          hand_raised?: boolean
+          hand_raised_at?: string | null
+          id?: string
+          is_muted?: boolean
+          joined_at?: string
+          left_at?: string | null
+          mic_allowed?: boolean
+          registration_id?: string | null
+          role?: string
+          user_id?: string | null
+          webinar_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "webinar_room_participants_registration_id_fkey"
+            columns: ["registration_id"]
+            isOneToOne: false
+            referencedRelation: "webinar_registrations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "webinar_room_participants_webinar_id_fkey"
+            columns: ["webinar_id"]
+            isOneToOne: false
+            referencedRelation: "webinars"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       webinars: {
         Row: {
+          allow_attendee_hand_raise: boolean
+          analytics_enabled: boolean
+          auto_record: boolean
+          auto_share_recording: boolean
           capacity: number
           cover_url: string | null
           created_at: string
           created_by: string | null
+          custom_tracker_enabled: boolean
+          custom_tracker_webhook_url: string | null
+          default_attendee_muted: boolean
           description: string | null
           duration_minutes: number
+          ga4_enabled: boolean
+          google_calendar_event_id: string | null
+          google_calendar_link: string | null
           host_name: string | null
+          hubspot_sync_enabled: boolean
           id: string
           join_url: string | null
+          meta_pixel_enabled: boolean
           platform: Database["public"]["Enums"]["webinar_platform"]
           price: number
+          recording_drive_file_id: string | null
+          recording_share_message: string | null
+          recording_status: string
+          recording_uploaded_at: string | null
+          recording_url: string | null
           reminder_1h_sent_at: string | null
           reminder_24h_sent_at: string | null
           scheduled_at: string
+          session_mode: string
+          share_channels: Json
+          slack_notify_enabled: boolean
           slug: string
           status: Database["public"]["Enums"]["webinar_status"]
           title: string
           updated_at: string
           webhook_url: string | null
+          whatsapp_notices_enabled: boolean
+          youtube_url: string | null
         }
         Insert: {
+          allow_attendee_hand_raise?: boolean
+          analytics_enabled?: boolean
+          auto_record?: boolean
+          auto_share_recording?: boolean
           capacity?: number
           cover_url?: string | null
           created_at?: string
           created_by?: string | null
+          custom_tracker_enabled?: boolean
+          custom_tracker_webhook_url?: string | null
+          default_attendee_muted?: boolean
           description?: string | null
           duration_minutes?: number
+          ga4_enabled?: boolean
+          google_calendar_event_id?: string | null
+          google_calendar_link?: string | null
           host_name?: string | null
+          hubspot_sync_enabled?: boolean
           id?: string
           join_url?: string | null
+          meta_pixel_enabled?: boolean
           platform?: Database["public"]["Enums"]["webinar_platform"]
           price?: number
+          recording_drive_file_id?: string | null
+          recording_share_message?: string | null
+          recording_status?: string
+          recording_uploaded_at?: string | null
+          recording_url?: string | null
           reminder_1h_sent_at?: string | null
           reminder_24h_sent_at?: string | null
           scheduled_at: string
+          session_mode?: string
+          share_channels?: Json
+          slack_notify_enabled?: boolean
           slug: string
           status?: Database["public"]["Enums"]["webinar_status"]
           title: string
           updated_at?: string
           webhook_url?: string | null
+          whatsapp_notices_enabled?: boolean
+          youtube_url?: string | null
         }
         Update: {
+          allow_attendee_hand_raise?: boolean
+          analytics_enabled?: boolean
+          auto_record?: boolean
+          auto_share_recording?: boolean
           capacity?: number
           cover_url?: string | null
           created_at?: string
           created_by?: string | null
+          custom_tracker_enabled?: boolean
+          custom_tracker_webhook_url?: string | null
+          default_attendee_muted?: boolean
           description?: string | null
           duration_minutes?: number
+          ga4_enabled?: boolean
+          google_calendar_event_id?: string | null
+          google_calendar_link?: string | null
           host_name?: string | null
+          hubspot_sync_enabled?: boolean
           id?: string
           join_url?: string | null
+          meta_pixel_enabled?: boolean
           platform?: Database["public"]["Enums"]["webinar_platform"]
           price?: number
+          recording_drive_file_id?: string | null
+          recording_share_message?: string | null
+          recording_status?: string
+          recording_uploaded_at?: string | null
+          recording_url?: string | null
           reminder_1h_sent_at?: string | null
           reminder_24h_sent_at?: string | null
           scheduled_at?: string
+          session_mode?: string
+          share_channels?: Json
+          slack_notify_enabled?: boolean
           slug?: string
           status?: Database["public"]["Enums"]["webinar_status"]
           title?: string
           updated_at?: string
           webhook_url?: string | null
+          whatsapp_notices_enabled?: boolean
+          youtube_url?: string | null
         }
         Relationships: []
       }
@@ -4812,6 +5084,18 @@ export type Database = {
         }[]
       }
       get_public_invoice: { Args: { _token: string }; Returns: Json }
+      get_webinar_tracker_config: {
+        Args: { _webinar_id: string }
+        Returns: {
+          analytics_enabled: boolean
+          custom_tracker_enabled: boolean
+          custom_tracker_name: string | null
+          ga4_enabled: boolean
+          ga4_measurement_id: string | null
+          meta_pixel_enabled: boolean
+          meta_pixel_id: string | null
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -5020,7 +5304,7 @@ export type Database = {
       ticket_priority: "low" | "medium" | "high" | "urgent"
       ticket_status: "open" | "in_progress" | "resolved" | "closed"
       warehouse_type: "dark_store" | "central_warehouse" | "outlet"
-      webinar_platform: "zoom" | "google_meet" | "youtube" | "teams" | "other"
+      webinar_platform: "zoom" | "google_meet" | "youtube" | "teams" | "other" | "native"
       webinar_status: "draft" | "scheduled" | "live" | "completed" | "cancelled"
     }
     CompositeTypes: {

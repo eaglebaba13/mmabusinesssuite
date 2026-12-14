@@ -1,6 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { createClient } from "@supabase/supabase-js";
 import { timingSafeEqual } from "node:crypto";
+import {
+  getSupabaseAdmin,
+  postSlackAlert,
+  sendStandaloneEmail,
+  sendStandaloneWhatsApp,
+  WEBINAR_HOST,
+} from "@/lib/webinar-server.server";
 
 function checkSecret(request: Request): boolean {
   const expected = process.env.WEBINAR_CRON_SECRET;
@@ -28,19 +34,13 @@ async function handle(request: Request) {
   if (!checkSecret(request)) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401 });
   }
-  const url = process.env.SUPABASE_URL!;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-  if (!url || !key) {
-    return new Response(JSON.stringify({ error: "Server not configured" }), { status: 500 });
-  }
-  const sb = createClient(url, key);
+  const sb = getSupabaseAdmin();
   const now = new Date();
 
-  // Fetch upcoming webinars in next 25h that still need a 24h or 1h reminder
   const horizon = new Date(now.getTime() + 25 * 60 * 60 * 1000).toISOString();
   const { data: webinars } = await sb
     .from("webinars")
-    .select("id, title, scheduled_at, join_url, host_name, webhook_url, reminder_24h_sent_at, reminder_1h_sent_at")
+    .select("*")
     .in("status", ["scheduled", "live"])
     .lte("scheduled_at", horizon)
     .gte("scheduled_at", now.toISOString());
@@ -59,14 +59,18 @@ async function handle(request: Request) {
 
     const { data: regs } = await sb
       .from("webinar_registrations")
-      .select("id, full_name, email, phone, reminded_24h_at, reminded_1h_at")
+      .select("*")
       .eq("webinar_id", w.id);
+
+    const joinLink =
+      w.platform === "native" || !w.join_url ? `${WEBINAR_HOST}/${w.slug}` : w.join_url;
 
     for (const kind of kinds) {
       const filtered = (regs ?? []).filter((r) =>
         kind === "24h" ? !r.reminded_24h_at : !r.reminded_1h_at,
       );
 
+      // 1. Legacy webhook_url dispatch if present
       if (w.webhook_url && filtered.length) {
         try {
           await fetch(w.webhook_url, {
@@ -78,7 +82,7 @@ async function handle(request: Request) {
                 id: w.id,
                 title: w.title,
                 scheduled_at: w.scheduled_at,
-                join_url: w.join_url,
+                join_url: joinLink,
                 host_name: w.host_name,
               },
               recipients: filtered.map((r) => ({
@@ -89,8 +93,43 @@ async function handle(request: Request) {
             }),
           });
         } catch {
-          // swallow webhook errors; still mark sent to avoid retry storm
+          // ignore webhook error
         }
+      }
+
+      // 2. Standalone WhatsApp + Email reminders per registrant (idempotent via webinar_notification_logs)
+      const eventType = kind === "24h" ? "reminder_24h" : "reminder_1h";
+      const timeLabel = kind === "24h" ? "in 24 hours" : "in 1 hour";
+
+      for (const r of filtered) {
+        if (w.whatsapp_notices_enabled) {
+          await sendStandaloneWhatsApp({
+            admin: sb,
+            webinar: w,
+            registration: r,
+            eventType,
+            message: `Reminder: "${w.title}" starts ${timeLabel}! Join directly here: ${joinLink}`,
+          });
+        }
+        const emailMsg = `Hi ${r.full_name},\n\nFriendly reminder that "${w.title}" starts ${timeLabel}.\nJoin Classroom: ${joinLink}`;
+        await sendStandaloneEmail({
+          admin: sb,
+          webinar: w,
+          registration: r,
+          eventType,
+          subject: `Reminder (${kind}): ${w.title}`,
+          text: emailMsg,
+          html: `<p>${emailMsg.replace(/\n/g, "<br/>")}</p>`,
+        });
+      }
+
+      if (filtered.length > 0) {
+        await postSlackAlert(
+          sb,
+          w,
+          eventType,
+          `⏰ Sent ${kind} reminders for *${w.title}* to ${filtered.length} registrants.`,
+        );
       }
 
       const ids = filtered.map((r) => r.id);

@@ -1,7 +1,7 @@
 # Project Status & Work Register
 **Make Me Artist (`mmabusinesssuite`)**  
 **Classification:** Operational Security & Architecture Standard  
-**Last Updated:** November 23, 2026  
+**Last Updated:** December 14, 2026  
 **Audited & Approved by:** Principal Software Architect / CTO
 
 ---
@@ -10,7 +10,7 @@
 
 | Component | Identifier / Endpoint | Status |
 |---|---|---|
-| **Production Domain** | `https://besuite.makemeartist.com` | Live (Coolify Reverse Proxy / Traefik v3.6) |
+| **Production Domain** | `https://besuite.makemeartist.com` & `https://webinar.makemeartist.com` | Live (Coolify Reverse Proxy / Traefik v3.6) |
 | **Production VPS** | `root@200.234.35.116` | Active (Host Storage: `/data/coolify/`) |
 | **App Container** | `erishzzjey9qqopdtmb05ik9` | Port 3000 internal / TLS via Cloudflare |
 | **Supabase Cluster** | `kgyofhcyifrpogdcyugw` | Live Production (`ap-southeast-1`) |
@@ -70,6 +70,13 @@
     - `src/routes/app.franchisees.$franchiseeId.tsx`: Mounted Edit profile button, `<FranchiseeEditDialog>`, and `<TerritoryManager>` on franchisee detail profile page.
     - `src/routes/app.franchisees.tsx`: Added territory badges on cards (Primary territory, area, multi-territory count, operational ownership tag).
   - TypeScript Compilation: `npm run typecheck` passed with 0 errors.
+
+- [VERIFIED] **Native Webinar Platform, Live Classroom, Google Drive Auto-Recording & Integrations (`supabase/migrations/20261214193000_complete_webinar_platform_and_integrations.sql`)**:
+  - **Database Schema & Governance**: Extended `webinar_platform` enum with `'native'`; extended `webinars` with `session_mode`, `auto_record`, `recording_status`, `recording_drive_file_id`, `recording_url`, `recording_uploaded_at`, `auto_share_recording`, `share_channels`, `allow_attendee_hand_raise`, `default_attendee_muted`, `youtube_url`, `google_calendar_*`, `hubspot_sync_enabled`, `slack_notify_enabled`, `whatsapp_notices_enabled`, and per-webinar custom analytics toggles (`analytics_enabled`, `ga4_enabled`, `meta_pixel_enabled`, `custom_tracker_*`). Created singleton `webinar_global_integrations` (with `google_refresh_token` column revoked from `anon`/`authenticated`), `webinar_room_participants` (DB trigger-enforced host mic control), `webinar_room_messages`, and `webinar_notification_logs` (idempotent event/channel log). Added `webinar_room_participants` and `webinar_room_messages` to `supabase_realtime`.
+  - **Host-Aware `webinar.makemeartist.com` Routing**: Updated `src/routes/index.tsx`, `src/routes/$slug.index.tsx`, `src/routes/$slug.room.tsx`, `src/routes/webinar.$slug.index.tsx`, `src/routes/webinar.$slug.room.tsx`, and `src/routes/app.webinars.index.tsx` so `webinar.makemeartist.com` serves the branded MMA Webinar Hub (for authenticated hosts/trainers) and public registration/replays (for visitors), while `besuite.makemeartist.com` routing remains unchanged.
+  - **Live Classroom (`/webinar/$slug/room`)**: Built `LiveClassroomView.tsx` using browser-native WebRTC + Supabase Realtime signaling (Mic/Cam/Screen Share, YouTube Live fallback), host-controlled attendee hand-raise & mic permission (`Allow Mic` / `Mute` / `Mute All` / `Revoke`), live Chat & moderated Q&A, and `REC Auto-ON` `MediaRecorder` capture.
+  - **Google Drive OAuth2, Auto-Upload & Multi-Channel Sharing**: Installed `googleapis` (synced `package-lock.json`), implemented `/api/google-drive/auth`, `/api/google-drive/callback`, `/api/webinars/$webinarId/upload-recording`, `/api/webinars/$webinarId/share-recording`, `/api/webinars/$webinarId/calendar-sync`, `/api/webinars/integrations-status`, `/api/public/webinar-on-register`, `/api/public/webinar-attend`, `/api/public/webinar-tracker-event`, and updated `/api/public/webinar-reminders`. Standalone WhatsApp notices (`MMA_WHATSAPP_API_URL`/`TOKEN`), Slack, HubSpot, Email, Telegram, and per-webinar GA4/Meta Pixel analytics toggles implemented with zero touch on sibling VPS services.
+  - **Documentation & Verification**: Published `docs/WEBINAR_INTEGRATIONS_SETUP_GUIDE.md` + in-app Setup Guide tab; `npm run typecheck` (0 errors) and `npm run build` succeeded cleanly.
 
 ---
 
