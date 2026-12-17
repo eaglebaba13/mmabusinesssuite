@@ -23,9 +23,11 @@ import {
   VolumeX,
   Youtube,
   ArrowLeft,
+  LogOut,
+  PhoneOff,
 } from "lucide-react";
 import { toast } from "sonner";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth-context";
 import { Button } from "@/components/ui/button";
@@ -33,6 +35,16 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   fetchWebinarTrackerConfig,
   initWebinarTrackers,
@@ -75,6 +87,7 @@ function formatTimer(sec: number) {
 }
 
 export function LiveClassroomView({ slug }: { slug: string }) {
+  const navigate = useNavigate();
   const qc = useQueryClient();
   const { user, hasAnyRole, isAdmin } = useAuth();
   const isModerator = isAdmin || hasAnyRole(["webinar", "trainer"]);
@@ -85,6 +98,10 @@ export function LiveClassroomView({ slug }: { slug: string }) {
   const [registrationId, setRegistrationId] = React.useState<string | null>(null);
   const [participantId, setParticipantId] = React.useState<string | null>(null);
   const [joining, setJoining] = React.useState(false);
+  const [leaving, setLeaving] = React.useState(false);
+  const [endingClass, setEndingClass] = React.useState(false);
+  const [confirmEndOpen, setConfirmEndOpen] = React.useState(false);
+  const hasLeftRef = React.useRef(false);
 
   // Local media states
   const [camOn, setCamOn] = React.useState(false);
@@ -254,6 +271,18 @@ export function LiveClassroomView({ slug }: { slug: string }) {
         },
         () => {
           qc.invalidateQueries({ queryKey: ["room-messages", webinar.id] });
+        },
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "webinars",
+          filter: `id=eq.${webinar.id}`,
+        },
+        () => {
+          qc.invalidateQueries({ queryKey: ["classroom-webinar", slug] });
         },
       )
       .subscribe();
@@ -458,6 +487,14 @@ export function LiveClassroomView({ slug }: { slug: string }) {
           await pc.addIceCandidate(new RTCIceCandidate(payload.candidate)).catch(() => {});
         }
       });
+
+      chan.on("broadcast", { event: "room:ended" }, () => {
+        attendeeMicStreamRef.current?.getTracks().forEach((t) => t.stop());
+        attendeeMicStreamRef.current = null;
+        setMicOn(false);
+        qc.invalidateQueries({ queryKey: ["classroom-webinar", slug] });
+        toast.info("The host has ended this live session.");
+      });
     }
 
     chan.subscribe((status) => {
@@ -480,17 +517,109 @@ export function LiveClassroomView({ slug }: { slug: string }) {
     };
   }, [webinar?.id, entered, isModerator]);
 
+  const navigateBackToWebinars = React.useCallback(() => {
+    const host = typeof window !== "undefined" ? window.location.hostname.toLowerCase() : "";
+    const isWebinarSubdomain = host === "webinar.makemeartist.com" || host.startsWith("webinar.");
+    if (isWebinarSubdomain) {
+      navigate({ to: "/" });
+    } else if (isModerator) {
+      navigate({ to: "/app/webinars" });
+    } else {
+      navigate({ to: "/webinar/$slug", params: { slug } });
+    }
+  }, [isModerator, navigate, slug]);
+
+  const stopLocalMediaStreams = React.useCallback(async (opts?: { discardRecording?: boolean }) => {
+    if (opts?.discardRecording) {
+      const mr = mediaRecorderRef.current;
+      if (mr && mr.state !== "inactive") {
+        try {
+          mr.onstop = null;
+          mr.stop();
+        } catch {
+          // ignore stop error
+        }
+        mr.stream.getTracks().forEach((t) => t.stop());
+      }
+      mediaRecorderRef.current = null;
+      recChunksRef.current = [];
+      setIsRecording(false);
+      setIsPaused(false);
+    }
+
+    cameraStreamRef.current?.getTracks().forEach((t) => t.stop());
+    cameraStreamRef.current = null;
+    screenStreamRef.current?.getTracks().forEach((t) => t.stop());
+    screenStreamRef.current = null;
+    attendeeMicStreamRef.current?.getTracks().forEach((t) => t.stop());
+    attendeeMicStreamRef.current = null;
+    hostStreamRef.current?.getTracks().forEach((t) => t.stop());
+    hostStreamRef.current = null;
+
+    if (localVideoRef.current) localVideoRef.current.srcObject = null;
+    if (remoteVideoRef.current) remoteVideoRef.current.srcObject = null;
+
+    setCamOn(false);
+    setMicOn(false);
+    setScreenOn(false);
+
+    if (audioCtxRef.current) {
+      await audioCtxRef.current.close().catch(() => {});
+      audioCtxRef.current = null;
+      audioDestRef.current = null;
+    }
+  }, []);
+
+  const disconnectRoomSession = React.useCallback(async () => {
+    peersRef.current.forEach((p) => p.close());
+    peersRef.current.clear();
+    viewerPcRef.current?.close();
+    viewerPcRef.current = null;
+
+    if (signalingChannelRef.current) {
+      supabase.removeChannel(signalingChannelRef.current);
+      signalingChannelRef.current = null;
+    }
+
+    if (participantId && !hasLeftRef.current) {
+      hasLeftRef.current = true;
+      await supabase
+        .from("webinar_room_participants")
+        .update({
+          left_at: new Date().toISOString(),
+          mic_allowed: false,
+          is_muted: true,
+          hand_raised: false,
+        })
+        .eq("id", participantId);
+    }
+  }, [participantId]);
+
   // Cleanup on unmount
   React.useEffect(() => {
     return () => {
+      const mr = mediaRecorderRef.current;
+      if (mr && mr.state !== "inactive") {
+        try {
+          mr.onstop = null;
+          mr.stop();
+        } catch {
+          // ignore
+        }
+        mr.stream.getTracks().forEach((t) => t.stop());
+      }
       cameraStreamRef.current?.getTracks().forEach((t) => t.stop());
       screenStreamRef.current?.getTracks().forEach((t) => t.stop());
       attendeeMicStreamRef.current?.getTracks().forEach((t) => t.stop());
-      if (participantId) {
+      hostStreamRef.current?.getTracks().forEach((t) => t.stop());
+      audioCtxRef.current?.close().catch(() => {});
+      if (participantId && !hasLeftRef.current) {
+        hasLeftRef.current = true;
         supabase
           .from("webinar_room_participants")
           .update({ left_at: new Date().toISOString() })
-          .eq("id", participantId);
+          .eq("id", participantId)
+          .then(() => {});
       }
     };
   }, [participantId]);
@@ -539,6 +668,7 @@ export function LiveClassroomView({ slug }: { slug: string }) {
         .single();
 
       if (error) throw error;
+      hasLeftRef.current = false;
       setParticipantId(part.id);
       setEntered(true);
 
@@ -735,7 +865,7 @@ export function LiveClassroomView({ slug }: { slug: string }) {
     setIsPaused(false);
     await supabase
       .from("webinars")
-      .update({ status: "completed", recording_status: "uploading" })
+      .update({ recording_status: "uploading" })
       .eq("id", webinar.id);
 
     try {
@@ -763,6 +893,104 @@ export function LiveClassroomView({ slug }: { slug: string }) {
       toast.error(e?.message ?? "Upload failed — check Google Drive connection in Integrations");
     } finally {
       setUploadingRec(false);
+    }
+  };
+
+  const handleLeaveClassroom = async () => {
+    if (leaving || endingClass) return;
+    setLeaving(true);
+    try {
+      await stopLocalMediaStreams({ discardRecording: true });
+      await disconnectRoomSession();
+      setEntered(false);
+      toast.info("Left the classroom");
+      navigateBackToWebinars();
+    } finally {
+      setLeaving(false);
+    }
+  };
+
+  const handleEndClass = async () => {
+    if (!webinar || !isModerator || endingClass) return;
+    setEndingClass(true);
+    setConfirmEndOpen(false);
+    try {
+      const mr = mediaRecorderRef.current;
+      let recordedBlob: Blob | null = null;
+      if (mr && mr.state !== "inactive") {
+        recordedBlob = await new Promise<Blob>((resolve) => {
+          mr.onstop = () => {
+            resolve(new Blob(recChunksRef.current, { type: mr.mimeType || "video/webm" }));
+          };
+          mr.stop();
+        });
+        mr.stream.getTracks().forEach((t) => t.stop());
+        mediaRecorderRef.current = null;
+        setIsRecording(false);
+        setIsPaused(false);
+      }
+
+      await stopLocalMediaStreams({ discardRecording: false });
+
+      if (recordedBlob && recordedBlob.size > 0) {
+        setUploadingRec(true);
+        await supabase
+          .from("webinars")
+          .update({ status: "completed", recording_status: "uploading" })
+          .eq("id", webinar.id);
+        try {
+          const { data: sess } = await supabase.auth.getSession();
+          const token = sess.session?.access_token;
+          const fd = new FormData();
+          fd.append("file", recordedBlob, `mma-${webinar.slug}.webm`);
+
+          const resp = await fetch(`/api/webinars/${webinar.id}/upload-recording`, {
+            method: "POST",
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+            body: fd,
+          });
+          const json = await resp.json().catch(() => ({}));
+          if (!resp.ok) throw new Error(json?.error ?? "Google Drive upload failed");
+
+          toast.success(
+            json.auto_shared
+              ? "Class ended, recording uploaded & auto-shared to students!"
+              : "Class ended & recording uploaded to Google Drive!",
+          );
+        } catch (err: any) {
+          await supabase
+            .from("webinars")
+            .update({ recording_status: "failed" })
+            .eq("id", webinar.id);
+          toast.warning(
+            `Class ended, but Drive upload failed: ${err?.message ?? "check Google Drive connection"}`,
+          );
+        } finally {
+          setUploadingRec(false);
+        }
+      } else {
+        const { error: endErr } = await supabase
+          .from("webinars")
+          .update({ status: "completed" })
+          .eq("id", webinar.id);
+        if (endErr) throw endErr;
+        toast.success("Live class marked as completed");
+      }
+
+      await signalingChannelRef.current?.send({
+        type: "broadcast",
+        event: "room:ended",
+        payload: { webinarId: webinar.id },
+      });
+      await disconnectRoomSession();
+      setEntered(false);
+      qc.invalidateQueries({ queryKey: ["webinars"] });
+      qc.invalidateQueries({ queryKey: ["classroom-webinar", slug] });
+      navigateBackToWebinars();
+    } catch (e: any) {
+      toast.error(e?.message ?? "Could not end class");
+    } finally {
+      setEndingClass(false);
     }
   };
 
@@ -1013,15 +1241,25 @@ export function LiveClassroomView({ slug }: { slug: string }) {
                   playsInline
                   className="h-full w-full max-h-[68vh] object-contain"
                 />
-                {webinar.status === "completed" && webinar.recording_url && (
+                {webinar.status === "completed" && (
                   <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background/85 p-6 text-center">
                     <CheckCircle2 className="h-10 w-10 text-emerald-400" />
                     <h2 className="font-display text-2xl">Session Completed</h2>
-                    <a href={webinar.recording_url} target="_blank" rel="noreferrer">
-                      <Button className="bg-gradient-gold text-background shadow-gold">
-                        <ExternalLink className="mr-1.5 h-4 w-4" /> Watch Class Recording
+                    <p className="max-w-sm text-xs text-muted-foreground">
+                      This live session has been ended by the host.
+                    </p>
+                    <div className="flex flex-wrap items-center justify-center gap-2">
+                      {webinar.recording_url && (
+                        <a href={webinar.recording_url} target="_blank" rel="noreferrer">
+                          <Button className="bg-gradient-gold text-background shadow-gold">
+                            <ExternalLink className="mr-1.5 h-4 w-4" /> Watch Class Recording
+                          </Button>
+                        </a>
+                      )}
+                      <Button variant="outline" onClick={handleLeaveClassroom} disabled={leaving}>
+                        <LogOut className="mr-1.5 h-4 w-4" /> Leave
                       </Button>
-                    </a>
+                    </div>
                   </div>
                 )}
               </>
@@ -1102,14 +1340,37 @@ export function LiveClassroomView({ slug }: { slug: string }) {
                       </Button>
                       <Button
                         size="sm"
-                        variant="destructive"
-                        disabled={uploadingRec}
+                        variant="outline"
+                        disabled={uploadingRec || endingClass}
                         onClick={stopAndUploadRecording}
                       >
-                        <Square className="mr-1.5 h-3.5 w-3.5" /> End Class & Upload to Drive
+                        <Square className="mr-1.5 h-3.5 w-3.5 text-rose-400" /> Stop & Upload REC
                       </Button>
                     </>
                   )}
+
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={leaving || endingClass}
+                    onClick={handleLeaveClassroom}
+                  >
+                    <LogOut className="mr-1.5 h-4 w-4" /> {leaving ? "Leaving…" : "Leave"}
+                  </Button>
+
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    disabled={endingClass || uploadingRec || webinar.status === "completed"}
+                    onClick={() => setConfirmEndOpen(true)}
+                  >
+                    <PhoneOff className="mr-1.5 h-4 w-4" />
+                    {endingClass
+                      ? "Ending…"
+                      : webinar.status === "completed"
+                        ? "Class Ended"
+                        : "End Class"}
+                  </Button>
                 </div>
               </>
             ) : (
@@ -1135,17 +1396,27 @@ export function LiveClassroomView({ slug }: { slug: string }) {
                   )}
                 </div>
 
-                {webinar.allow_attendee_hand_raise && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {webinar.allow_attendee_hand_raise && (
+                    <Button
+                      size="sm"
+                      variant={myParticipant?.hand_raised ? "default" : "outline"}
+                      className={myParticipant?.hand_raised ? "bg-gradient-gold text-background" : ""}
+                      onClick={toggleHandRaise}
+                    >
+                      <Hand className="mr-1.5 h-4 w-4" />
+                      {myParticipant?.hand_raised ? "Hand Raised (Cancel)" : "Raise Hand to Speak"}
+                    </Button>
+                  )}
                   <Button
                     size="sm"
-                    variant={myParticipant?.hand_raised ? "default" : "outline"}
-                    className={myParticipant?.hand_raised ? "bg-gradient-gold text-background" : ""}
-                    onClick={toggleHandRaise}
+                    variant="outline"
+                    disabled={leaving}
+                    onClick={handleLeaveClassroom}
                   >
-                    <Hand className="mr-1.5 h-4 w-4" />
-                    {myParticipant?.hand_raised ? "Hand Raised (Cancel)" : "Raise Hand to Speak"}
+                    <LogOut className="mr-1.5 h-4 w-4" /> {leaving ? "Leaving…" : "Leave"}
                   </Button>
-                )}
+                </div>
               </>
             )}
           </Card>
@@ -1372,11 +1643,37 @@ export function LiveClassroomView({ slug }: { slug: string }) {
       </div>
 
       {isModerator && (
-        <ShareRecordingDialog
-          webinar={webinar}
-          open={shareOpen}
-          onOpenChange={setShareOpen}
-        />
+        <>
+          <ShareRecordingDialog
+            webinar={webinar}
+            open={shareOpen}
+            onOpenChange={setShareOpen}
+          />
+          <AlertDialog open={confirmEndOpen} onOpenChange={setConfirmEndOpen}>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>
+                  {isRecording ? "End Live Class & Upload Recording?" : "End Live Class?"}
+                </AlertDialogTitle>
+                <AlertDialogDescription>
+                  {isRecording
+                    ? "This will stop recording, turn off your camera/mic/screen streams, upload the recording to Google Drive, mark this webinar as completed, and return you to Webinars."
+                    : "This will mark this webinar session as completed for all participants, stop your media streams, and return you to Webinars."}
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel disabled={endingClass}>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  disabled={endingClass}
+                  onClick={handleEndClass}
+                >
+                  {endingClass ? "Ending Class…" : "End Class"}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </>
       )}
     </div>
   );
