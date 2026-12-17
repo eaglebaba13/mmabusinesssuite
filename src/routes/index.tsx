@@ -11,27 +11,44 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { WebinarHubDashboard } from "@/components/app/webinar/WebinarHubDashboard";
+import { PartnerDirectoryView } from "@/components/marketing/PartnerDirectoryView";
 
-const detectWebinarHost = createServerFn({ method: "GET" }).handler(async () => {
+const detectRootHost = createServerFn({ method: "GET" }).handler(async () => {
   const req = getRequest();
   const rawHost =
     req?.headers.get("x-forwarded-host") || req?.headers.get("host") || "";
   const host = rawHost.split(":")[0].toLowerCase();
-  return { isWebinarHost: host === "webinar.makemeartist.com" || host.startsWith("webinar.") };
+  if (host === "webinar.makemeartist.com" || host.startsWith("webinar.")) {
+    return { mode: "webinar" as const };
+  }
+  if (host === "makemeartist.com" || host === "www.makemeartist.com") {
+    return { mode: "makemeartist" as const };
+  }
+  return { mode: "suite" as const };
 });
 
 export const Route = createFileRoute("/")({
   beforeLoad: async () => {
-    const { isWebinarHost } = await detectWebinarHost();
-    if (!isWebinarHost) {
+    const { mode } = await detectRootHost();
+    if (mode === "suite") {
       throw redirect({ to: "/login" });
     }
+    return { mode };
   },
+  loader: async ({ context }) => ({ mode: context.mode }),
   head: () => ({
-    meta: [{ title: "MMA Webinar Hub — Make Me Artist Live Classes" }],
+    meta: [{ title: "Make Me Artist — Partner Academies & Live Masterclasses" }],
   }),
-  component: WebinarSubdomainHome,
+  component: RootHostRouter,
 });
+
+function RootHostRouter() {
+  const { mode } = Route.useLoaderData();
+  if (mode === "makemeartist") {
+    return <PartnerDirectoryView isMainHost={true} />;
+  }
+  return <WebinarSubdomainHome />;
+}
 
 function WebinarSubdomainHome() {
   const { isAuthenticated, loading, isAdmin, hasAnyRole } = useAuth();

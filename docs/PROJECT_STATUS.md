@@ -1,7 +1,7 @@
 # Project Status & Work Register
 **Make Me Artist (`mmabusinesssuite`)**  
 **Classification:** Operational Security & Architecture Standard  
-**Last Updated:** December 14, 2026  
+**Last Updated:** December 17, 2026  
 **Audited & Approved by:** Principal Software Architect / CTO
 
 ---
@@ -77,6 +77,12 @@
   - **Live Classroom (`/webinar/$slug/room`)**: Built `LiveClassroomView.tsx` using browser-native WebRTC + Supabase Realtime signaling (Mic/Cam/Screen Share, YouTube Live fallback), host-controlled attendee hand-raise & mic permission (`Allow Mic` / `Mute` / `Mute All` / `Revoke`), live Chat & moderated Q&A, and `REC Auto-ON` `MediaRecorder` capture.
   - **Google Drive OAuth2, Auto-Upload & Multi-Channel Sharing**: Installed `googleapis` (synced `package-lock.json`), implemented `/api/google-drive/auth`, `/api/google-drive/callback`, `/api/webinars/$webinarId/upload-recording`, `/api/webinars/$webinarId/share-recording`, `/api/webinars/$webinarId/calendar-sync`, `/api/webinars/integrations-status`, `/api/public/webinar-on-register`, `/api/public/webinar-attend`, `/api/public/webinar-tracker-event`, and updated `/api/public/webinar-reminders`. Standalone WhatsApp notices (`MMA_WHATSAPP_API_URL`/`TOKEN`), Slack, HubSpot, Email, Telegram, and per-webinar GA4/Meta Pixel analytics toggles implemented with zero touch on sibling VPS services.
   - **Documentation & Verification**: Published `docs/WEBINAR_INTEGRATIONS_SETUP_GUIDE.md` + in-app Setup Guide tab; `npm run typecheck` (0 errors) and `npm run build` succeeded cleanly.
+
+- [VERIFIED] **Partner Academies Platform, 10-Course Superprofile Catalog, Global Contact Settings & Client Theme Studio (`supabase/migrations/20261217180000_partner_academies_and_style_studio.sql`)**:
+  - **Database Schema & Seeds**: Created `public.global_settings` (single common phone/WhatsApp + default Superprofile URL), `public.partner_academies` (seeded 6 benchmark campuses including `shades-vaishali-nagar`, `shades-narayan-vihar`, `shades-raja-park`, `empire-beauty-academy`, `lofiel-beauty-academy`, `zion-academy`, with JSONB `theme_config`, `course_overrides`, and `approval_token` review flow), `public.academy_courses` (seeded all 10 courses: 5 × 1-Month Pro + 5 × 2–7 Days Short Term with `superprofile_url`), and `public.academy_enquiries`. Implemented client approval RPCs (`get_partner_academy_by_review_token`, `submit_partner_client_approval`).
+  - **BeSuite Admin & Client Theme Studio (`/app/partner-academies`)**: Built `app.partner-academies.tsx` and `ClientThemeStudio.tsx` with Create/Edit/Clone branch manager, 1-common-number editor, 10-course Superprofile checkout manager, real-time preset/color/font/layout customizer with Desktop/Tablet/Mobile preview, and shareable client approval links.
+  - **Luxury `makemeartist.com/<slug>` & Directory Sync**: Built `PartnerAcademyLanding.tsx`, `PartnerDirectoryView.tsx`, `/academies`, `/academies/$slug`, host-aware `/` & `/$slug/` routing (`makemeartist.com`), synced `MarketingHeader.tsx` + `MarketingFooter.tsx`, and public CORS endpoints (`/api/public/partner-academies`, `/api/public/academy-enquiry`).
+  - **Verification**: `npm run build` (`vite` + Nitro) and `npm run typecheck` (`tsc --noEmit`) passed with 0 errors.
 
 ---
 

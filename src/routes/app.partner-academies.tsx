@@ -1,0 +1,789 @@
+import * as React from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Building2,
+  Palette,
+  BookOpen,
+  Phone,
+  Plus,
+  Copy,
+  ExternalLink,
+  Search,
+  CheckCircle2,
+  Pencil,
+  Globe,
+  Sparkles,
+} from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ClientThemeStudio } from "@/components/app/partner-academies/ClientThemeStudio";
+import {
+  slugifyAcademyName,
+  type AcademyCourseRow,
+  type GlobalSettingsRow,
+  type PartnerAcademyRow,
+} from "@/lib/partner-academy-themes";
+
+export const Route = createFileRoute("/app/partner-academies")({
+  head: () => ({ meta: [{ title: "Partner Academies & Style Studio — MMA Suite" }] }),
+  component: PartnerAcademiesAdminPage,
+});
+
+function PartnerAcademiesAdminPage() {
+  const qc = useQueryClient();
+  const [activeTab, setActiveTab] = React.useState("academies");
+  const [search, setSearch] = React.useState("");
+  const [statusFilter, setStatusFilter] = React.useState<string>("all");
+  const [studioSelectedId, setStudioSelectedId] = React.useState<string | null>(null);
+
+  // Partner Academy Editor Modal state
+  const [editOpen, setEditOpen] = React.useState(false);
+  const [editing, setEditing] = React.useState<Partial<PartnerAcademyRow> | null>(null);
+  const [slugLocked, setSlugLocked] = React.useState(false);
+  const [galleryText, setGalleryText] = React.useState("");
+  const [overridesMap, setOverridesMap] = React.useState<Record<string, string>>({});
+
+  // Course Superprofile Edit Modal state
+  const [courseModalOpen, setCourseModalOpen] = React.useState(false);
+  const [editingCourse, setEditingCourse] = React.useState<AcademyCourseRow | null>(null);
+
+  const globalQuery = useQuery({
+    queryKey: ["global-settings-admin"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("global_settings")
+        .select("*")
+        .eq("id", 1)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const academiesQuery = useQuery({
+    queryKey: ["partner-academies-admin"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("partner_academies")
+        .select("*")
+        .order("created_at", { ascending: true });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const coursesQuery = useQuery({
+    queryKey: ["academy-courses-admin"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("academy_courses")
+        .select("*")
+        .order("sort_order", { ascending: true });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const enquiriesQuery = useQuery({
+    queryKey: ["academy-enquiries-admin"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("academy_enquiries")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const [commonPhone, setCommonPhone] = React.useState("");
+  const [commonWa, setCommonWa] = React.useState("");
+  const [defaultSuperprofile, setDefaultSuperprofile] = React.useState("");
+
+  React.useEffect(() => {
+    if (!globalQuery.data) return;
+    setCommonPhone(globalQuery.data.common_phone);
+    setCommonWa(globalQuery.data.common_whatsapp);
+    setDefaultSuperprofile(globalQuery.data.default_superprofile_url);
+  }, [globalQuery.data]);
+
+  const saveGlobal = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase
+        .from("global_settings")
+        .update({
+          common_phone: commonPhone.trim(),
+          common_whatsapp: commonWa.trim(),
+          default_superprofile_url: defaultSuperprofile.trim(),
+        })
+        .eq("id", 1);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Global 1 common number & default Superprofile saved");
+      qc.invalidateQueries({ queryKey: ["global-settings-admin"] });
+      qc.invalidateQueries({ queryKey: ["global-settings-public"] });
+    },
+    onError: (e: any) => toast.error(e?.message ?? "Save failed"),
+  });
+
+  const openNewAcademy = () => {
+    setSlugLocked(false);
+    setEditing({
+      name: "",
+      slug: "",
+      city: "",
+      locality: "",
+      address: "",
+      local_email: "",
+      logo_url: "",
+      hero_image_url: "",
+      founder_image_url: "",
+      tagline: "",
+      about_story: "",
+      approval_status: "draft",
+      is_active: true,
+    });
+    setGalleryText("");
+    setOverridesMap({});
+    setEditOpen(true);
+  };
+
+  const openEditAcademy = (a: PartnerAcademyRow, asClone = false) => {
+    setSlugLocked(!asClone);
+    const rawOverrides = (a.course_overrides as Record<string, any>) || {};
+    const flatOverrides: Record<string, string> = {};
+    Object.entries(rawOverrides).forEach(([k, v]) => {
+      if (v?.superprofile_url) flatOverrides[k] = v.superprofile_url;
+    });
+    setOverridesMap(flatOverrides);
+    setGalleryText(Array.isArray(a.gallery_images) ? (a.gallery_images as string[]).join("\n") : "");
+
+    if (asClone) {
+      setEditing({
+        ...a,
+        id: undefined,
+        name: `${a.name} (New Branch)`,
+        slug: `${a.slug}-branch`,
+        approval_status: "draft",
+        approved_at: null,
+        approved_by: null,
+      });
+    } else {
+      setEditing({ ...a });
+    }
+    setEditOpen(true);
+  };
+
+  const saveAcademy = useMutation({
+    mutationFn: async () => {
+      if (!editing?.name?.trim() || !editing?.slug?.trim()) {
+        throw new Error("Academy name and slug are required");
+      }
+      const galleryArr = galleryText
+        .split(/\r?\n/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      const overridesObj: Record<string, { superprofile_url: string }> = {};
+      Object.entries(overridesMap).forEach(([slug, url]) => {
+        if (url.trim()) overridesObj[slug] = { superprofile_url: url.trim() };
+      });
+
+      const payload = {
+        name: editing.name.trim(),
+        slug: slugifyAcademyName(editing.slug),
+        city: editing.city?.trim() || null,
+        locality: editing.locality?.trim() || null,
+        address: editing.address?.trim() || null,
+        local_email: editing.local_email?.trim() || null,
+        logo_url: editing.logo_url?.trim() || null,
+        hero_image_url: editing.hero_image_url?.trim() || null,
+        founder_image_url: editing.founder_image_url?.trim() || null,
+        gallery_images: galleryArr,
+        tagline: editing.tagline?.trim() || null,
+        about_story: editing.about_story?.trim() || null,
+        theme_config: editing.theme_config,
+        course_overrides: overridesObj,
+        approval_status: editing.approval_status || "draft",
+        is_active: editing.is_active ?? true,
+      };
+
+      if (editing.id) {
+        const { error } = await supabase
+          .from("partner_academies")
+          .update(payload)
+          .eq("id", editing.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from("partner_academies").insert(payload);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      toast.success("Partner academy saved");
+      setEditOpen(false);
+      qc.invalidateQueries({ queryKey: ["partner-academies-admin"] });
+      qc.invalidateQueries({ queryKey: ["partner-academies-public"] });
+    },
+    onError: (e: any) => toast.error(e?.message ?? "Save failed"),
+  });
+
+  const togglePublish = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+      const { error } = await supabase
+        .from("partner_academies")
+        .update({
+          approval_status: status,
+          approved_at: status === "published" ? new Date().toISOString() : undefined,
+        })
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Status updated");
+      qc.invalidateQueries({ queryKey: ["partner-academies-admin"] });
+      qc.invalidateQueries({ queryKey: ["partner-academies-public"] });
+    },
+  });
+
+  const saveCourse = useMutation({
+    mutationFn: async () => {
+      if (!editingCourse) return;
+      const { error } = await supabase
+        .from("academy_courses")
+        .update({
+          title: editingCourse.title,
+          duration_label: editingCourse.duration_label,
+          short_summary: editingCourse.short_summary,
+          thumbnail_url: editingCourse.thumbnail_url,
+          superprofile_url: editingCourse.superprofile_url,
+          is_active: editingCourse.is_active,
+        })
+        .eq("id", editingCourse.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Course & Superprofile checkout link updated");
+      setCourseModalOpen(false);
+      qc.invalidateQueries({ queryKey: ["academy-courses-admin"] });
+    },
+    onError: (e: any) => toast.error(e?.message ?? "Update failed"),
+  });
+
+  const academies = academiesQuery.data ?? [];
+  const courses = coursesQuery.data ?? [];
+  const enquiries = enquiriesQuery.data ?? [];
+  const globalSettings: GlobalSettingsRow | null = globalQuery.data ?? null;
+
+  const filtered = academies.filter((a) => {
+    const q = search.trim().toLowerCase();
+    const matchesQ =
+      !q ||
+      a.name.toLowerCase().includes(q) ||
+      a.slug.toLowerCase().includes(q) ||
+      (a.city ?? "").toLowerCase().includes(q) ||
+      (a.locality ?? "").toLowerCase().includes(q);
+    const matchesStatus = statusFilter === "all" || a.approval_status === statusFilter;
+    return matchesQ && matchesStatus;
+  });
+
+  return (
+    <div className="space-y-6 p-6">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border/50 pb-5">
+        <div className="flex items-center gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-gold shadow-gold">
+            <Sparkles className="h-5 w-5 text-background" />
+          </div>
+          <div>
+            <h1 className="font-display text-2xl text-gradient-gold">
+              Partner Academies &amp; Style Studio
+            </h1>
+            <p className="text-xs text-muted-foreground">
+              Manage partner branches, single common contact number, 10 Superprofile courses, client theme approvals &amp; makemeartist.com/&lt;slug&gt;.
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <a href="/academies" target="_blank" rel="noreferrer">
+            <Button size="sm" variant="outline">
+              <Globe className="mr-1.5 h-3.5 w-3.5" /> Public Directory
+            </Button>
+          </a>
+          <Button size="sm" className="bg-gradient-gold text-background shadow-gold" onClick={openNewAcademy}>
+            <Plus className="mr-1.5 h-3.5 w-3.5" /> New Partner Academy
+          </Button>
+        </div>
+      </div>
+
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <TabsList className="flex flex-wrap h-auto gap-1">
+          <TabsTrigger value="academies">
+            <Building2 className="mr-1.5 h-3.5 w-3.5" /> Partner Academies ({academies.length})
+          </TabsTrigger>
+          <TabsTrigger value="studio">
+            <Palette className="mr-1.5 h-3.5 w-3.5" /> Client Theme &amp; Style Studio
+          </TabsTrigger>
+          <TabsTrigger value="courses">
+            <BookOpen className="mr-1.5 h-3.5 w-3.5" /> 10 Courses &amp; Superprofile ({courses.length})
+          </TabsTrigger>
+          <TabsTrigger value="global">
+            <Phone className="mr-1.5 h-3.5 w-3.5" /> Common Contact &amp; Enquiries ({enquiries.length})
+          </TabsTrigger>
+        </TabsList>
+
+        {/* TAB 1: Partner Academies */}
+        <TabsContent value="academies" className="mt-5 space-y-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative flex-1 min-w-[220px]">
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                className="pl-9"
+                placeholder="Search by branch name, slug, city or locality…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="w-48"><SelectValue placeholder="Filter status" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Statuses</SelectItem>
+                <SelectItem value="published">Published</SelectItem>
+                <SelectItem value="approved">Approved</SelectItem>
+                <SelectItem value="pending_approval">Pending Approval</SelectItem>
+                <SelectItem value="draft">Draft</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {filtered.map((a) => (
+              <Card key={a.id} className="glass hover-gold-glow p-5 flex flex-col justify-between gap-4">
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <Badge
+                      variant="outline"
+                      className={
+                        a.approval_status === "published"
+                          ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-400"
+                          : a.approval_status === "approved"
+                            ? "border-gold/40 bg-gold/15 text-gold"
+                            : "capitalize"
+                      }
+                    >
+                      {a.approval_status.replace("_", " ")}
+                    </Badge>
+                    <Switch
+                      checked={a.approval_status === "published"}
+                      onCheckedChange={(on) =>
+                        togglePublish.mutate({ id: a.id, status: on ? "published" : "draft" })
+                      }
+                      title="Toggle Published Live"
+                    />
+                  </div>
+                  <h3 className="mt-3 font-display text-lg leading-tight">{a.name}</h3>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {[a.locality, a.city].filter(Boolean).join(" · ") || "—"}
+                  </p>
+                  <div className="mt-2 font-mono text-[11px] text-gold">
+                    makemeartist.com/{a.slug}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2 pt-2 border-t border-border/40">
+                  <Button size="sm" variant="outline" onClick={() => openEditAcademy(a, false)}>
+                    <Pencil className="mr-1 h-3 w-3" /> Edit
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => openEditAcademy(a, true)}>
+                    <Copy className="mr-1 h-3 w-3" /> Clone
+                  </Button>
+                  <Button
+                    size="sm"
+                    className="bg-gradient-gold text-background"
+                    onClick={() => {
+                      setStudioSelectedId(a.id);
+                      setActiveTab("studio");
+                    }}
+                  >
+                    <Palette className="mr-1 h-3 w-3" /> Style Studio
+                  </Button>
+                  <a href={`/academies/${a.slug}`} target="_blank" rel="noreferrer">
+                    <Button size="sm" variant="ghost" title="Open Live Preview">
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </Button>
+                  </a>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </TabsContent>
+
+        {/* TAB 2: Client Theme & Style Studio */}
+        <TabsContent value="studio" className="mt-5">
+          <ClientThemeStudio
+            academies={academies}
+            courses={courses}
+            globalSettings={globalSettings}
+            selectedId={studioSelectedId}
+            onSelectId={setStudioSelectedId}
+          />
+        </TabsContent>
+
+        {/* TAB 3: 10 Courses & Superprofile Links */}
+        <TabsContent value="courses" className="mt-5 space-y-4">
+          <Card className="glass p-4 text-xs text-muted-foreground">
+            Manage the 10 flagship courses (5 × 1-Month Pro Diplomas &amp; 5 × 2–7 Days Short Term). Every course has a global Superprofile checkout URL (and optional per-partner override inside each academy&apos;s Edit dialog).
+          </Card>
+          <Card className="glass overflow-hidden">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>#</TableHead>
+                  <TableHead>Course Title</TableHead>
+                  <TableHead>Track</TableHead>
+                  <TableHead>Superprofile Buy URL</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {courses.map((c, idx) => (
+                  <TableRow key={c.id}>
+                    <TableCell className="text-xs text-muted-foreground">{idx + 1}</TableCell>
+                    <TableCell>
+                      <div className="font-medium text-sm">{c.title}</div>
+                      <div className="text-xs text-muted-foreground">{c.duration_label}</div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="text-[10px]">
+                        {c.category_group === "1_month_pro" ? "1-Month Pro" : "2–7 Days Short Term"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="max-w-xs truncate font-mono text-xs text-gold">
+                      {c.superprofile_url}
+                    </TableCell>
+                    <TableCell className="text-right space-x-2">
+                      <a href={c.superprofile_url} target="_blank" rel="noopener noreferrer">
+                        <Button size="sm" variant="ghost">
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </Button>
+                      </a>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setEditingCourse({ ...c });
+                          setCourseModalOpen(true);
+                        }}
+                      >
+                        <Pencil className="mr-1 h-3 w-3" /> Edit Link
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </Card>
+        </TabsContent>
+
+        {/* TAB 4: Global Single Common Number & Enquiries */}
+        <TabsContent value="global" className="mt-5 space-y-6">
+          <Card className="glass border-gold/30 p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-display text-lg">Single Source of Truth — Common Contact Number</h3>
+                <p className="text-xs text-muted-foreground">
+                  Updating this once reflects automatically across every partner landing page (`makemeartist.com/&lt;slug&gt;`) &amp; main footer.
+                </p>
+              </div>
+              <Badge className="bg-emerald-500/15 text-emerald-400">1 Common Number</Badge>
+            </div>
+            <div className="grid gap-4 md:grid-cols-3">
+              <div>
+                <Label className="text-xs">Common Admissions Phone *</Label>
+                <Input className="mt-1" value={commonPhone} onChange={(e) => setCommonPhone(e.target.value)} />
+              </div>
+              <div>
+                <Label className="text-xs">Common WhatsApp Number *</Label>
+                <Input className="mt-1" value={commonWa} onChange={(e) => setCommonWa(e.target.value)} />
+              </div>
+              <div>
+                <Label className="text-xs">Default Superprofile Checkout URL</Label>
+                <Input
+                  className="mt-1"
+                  value={defaultSuperprofile}
+                  onChange={(e) => setDefaultSuperprofile(e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="flex justify-end">
+              <Button
+                className="bg-gradient-gold text-background shadow-gold"
+                disabled={saveGlobal.isPending}
+                onClick={() => saveGlobal.mutate()}
+              >
+                <CheckCircle2 className="mr-1.5 h-4 w-4" />
+                {saveGlobal.isPending ? "Saving…" : "Save Global Contact Settings"}
+              </Button>
+            </div>
+          </Card>
+
+          <Card className="glass overflow-hidden">
+            <div className="border-b border-border/50 px-5 py-3">
+              <h3 className="font-display text-base">Recent Student &amp; Partner Enquiries</h3>
+            </div>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Student</TableHead>
+                  <TableHead>Academy Branch</TableHead>
+                  <TableHead>Course</TableHead>
+                  <TableHead>Mode / City</TableHead>
+                  <TableHead>Message</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {enquiries.map((e) => (
+                  <TableRow key={e.id}>
+                    <TableCell>
+                      <div className="font-medium text-sm">{e.name}</div>
+                      <div className="text-xs text-muted-foreground">{e.mobile} {e.email ? `· ${e.email}` : ""}</div>
+                    </TableCell>
+                    <TableCell className="font-mono text-xs text-gold">{e.academy_slug}</TableCell>
+                    <TableCell className="text-xs">{e.course_name || "General"}</TableCell>
+                    <TableCell className="text-xs capitalize">{e.preferred_mode} · {e.city || "—"}</TableCell>
+                    <TableCell className="text-xs text-muted-foreground max-w-xs truncate">{e.message || "—"}</TableCell>
+                  </TableRow>
+                ))}
+                {enquiries.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={5} className="py-8 text-center text-xs text-muted-foreground">
+                      No partner academy enquiries submitted yet.
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      {/* Edit / Create Partner Academy Dialog */}
+      <Dialog open={editOpen} onOpenChange={setEditOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="font-display text-xl">
+              {editing?.id ? `Edit ${editing.name}` : "New Partner Academy"}
+            </DialogTitle>
+          </DialogHeader>
+          {editing && (
+            <div className="space-y-4 text-xs">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <Label className="text-xs">Branch Name *</Label>
+                  <Input
+                    className="mt-1"
+                    value={editing.name ?? ""}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setEditing({
+                        ...editing,
+                        name: val,
+                        slug: slugLocked ? editing.slug : slugifyAcademyName(val),
+                      });
+                    }}
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs">URL Slug (`makemeartist.com/&lt;slug&gt;`) *</Label>
+                  <Input
+                    className="mt-1 font-mono"
+                    value={editing.slug ?? ""}
+                    onChange={(e) => {
+                      setSlugLocked(true);
+                      setEditing({ ...editing, slug: slugifyAcademyName(e.target.value) });
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div>
+                  <Label className="text-xs">City</Label>
+                  <Input className="mt-1" value={editing.city ?? ""} onChange={(e) => setEditing({ ...editing, city: e.target.value })} />
+                </div>
+                <div>
+                  <Label className="text-xs">Locality / Area</Label>
+                  <Input className="mt-1" value={editing.locality ?? ""} onChange={(e) => setEditing({ ...editing, locality: e.target.value })} />
+                </div>
+                <div>
+                  <Label className="text-xs">Local Email (optional)</Label>
+                  <Input className="mt-1" value={editing.local_email ?? ""} onChange={(e) => setEditing({ ...editing, local_email: e.target.value })} />
+                </div>
+              </div>
+
+              <div>
+                <Label className="text-xs">Full Branch Address</Label>
+                <Input className="mt-1" value={editing.address ?? ""} onChange={(e) => setEditing({ ...editing, address: e.target.value })} />
+              </div>
+
+              <div>
+                <Label className="text-xs">Editorial Tagline</Label>
+                <Input className="mt-1" value={editing.tagline ?? ""} onChange={(e) => setEditing({ ...editing, tagline: e.target.value })} />
+              </div>
+
+              <div>
+                <Label className="text-xs">About Story</Label>
+                <Textarea rows={2} className="mt-1" value={editing.about_story ?? ""} onChange={(e) => setEditing({ ...editing, about_story: e.target.value })} />
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div>
+                  <Label className="text-xs">Logo URL</Label>
+                  <Input className="mt-1" value={editing.logo_url ?? ""} onChange={(e) => setEditing({ ...editing, logo_url: e.target.value })} />
+                </div>
+                <div>
+                  <Label className="text-xs">Hero Image URL</Label>
+                  <Input className="mt-1" value={editing.hero_image_url ?? ""} onChange={(e) => setEditing({ ...editing, hero_image_url: e.target.value })} />
+                </div>
+                <div>
+                  <Label className="text-xs">Trainer / Founder Photo</Label>
+                  <Input className="mt-1" value={editing.founder_image_url ?? ""} onChange={(e) => setEditing({ ...editing, founder_image_url: e.target.value })} />
+                </div>
+              </div>
+
+              <div>
+                <Label className="text-xs">Gallery Image URLs (one per line)</Label>
+                <Textarea rows={2} className="mt-1 font-mono text-[11px]" value={galleryText} onChange={(e) => setGalleryText(e.target.value)} />
+              </div>
+
+              <div className="rounded-xl border border-border/50 bg-background/40 p-3 space-y-2">
+                <div className="font-medium text-gold">Per-Partner Course Superprofile Overrides (Optional)</div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {courses.map((c) => (
+                    <div key={c.id} className="flex items-center gap-2">
+                      <span className="w-36 truncate text-[11px] text-muted-foreground">{c.title}</span>
+                      <Input
+                        className="h-7 text-[11px]"
+                        placeholder="Inherit global course URL"
+                        value={overridesMap[c.slug] ?? ""}
+                        onChange={(e) =>
+                          setOverridesMap({ ...overridesMap, [c.slug]: e.target.value })
+                        }
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditOpen(false)}>Cancel</Button>
+            <Button
+              className="bg-gradient-gold text-background shadow-gold"
+              disabled={saveAcademy.isPending}
+              onClick={() => saveAcademy.mutate()}
+            >
+              {saveAcademy.isPending ? "Saving…" : "Save Partner Academy"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Course Superprofile Modal */}
+      <Dialog open={courseModalOpen} onOpenChange={setCourseModalOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Edit Course &amp; Superprofile Link</DialogTitle>
+          </DialogHeader>
+          {editingCourse && (
+            <div className="space-y-3 text-xs">
+              <div>
+                <Label className="text-xs">Course Title</Label>
+                <Input
+                  className="mt-1"
+                  value={editingCourse.title}
+                  onChange={(e) => setEditingCourse({ ...editingCourse, title: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label className="text-xs">Duration Label</Label>
+                <Input
+                  className="mt-1"
+                  value={editingCourse.duration_label}
+                  onChange={(e) => setEditingCourse({ ...editingCourse, duration_label: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label className="text-xs">Superprofile Checkout URL *</Label>
+                <Input
+                  className="mt-1 font-mono"
+                  value={editingCourse.superprofile_url}
+                  onChange={(e) =>
+                    setEditingCourse({ ...editingCourse, superprofile_url: e.target.value })
+                  }
+                />
+              </div>
+              <div>
+                <Label className="text-xs">Thumbnail Image URL</Label>
+                <Input
+                  className="mt-1"
+                  value={editingCourse.thumbnail_url ?? ""}
+                  onChange={(e) =>
+                    setEditingCourse({ ...editingCourse, thumbnail_url: e.target.value })
+                  }
+                />
+              </div>
+              <div>
+                <Label className="text-xs">Summary</Label>
+                <Textarea
+                  rows={3}
+                  className="mt-1"
+                  value={editingCourse.short_summary}
+                  onChange={(e) =>
+                    setEditingCourse({ ...editingCourse, short_summary: e.target.value })
+                  }
+                />
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCourseModalOpen(false)}>Cancel</Button>
+            <Button
+              className="bg-gradient-gold text-background"
+              disabled={saveCourse.isPending}
+              onClick={() => saveCourse.mutate()}
+            >
+              Save Course
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

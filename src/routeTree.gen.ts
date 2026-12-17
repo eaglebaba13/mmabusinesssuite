@@ -16,6 +16,8 @@ import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as SlugIndexRouteImport } from './routes/$slug.index'
 import { Route as SlugRoomRouteImport } from './routes/$slug.room'
+import { Route as AcademiesIndexRouteImport } from './routes/academies.index'
+import { Route as AcademiesSlugRouteImport } from './routes/academies.$slug'
 import { Route as ApiStorageRouteImport } from './routes/api/storage'
 import { Route as ApiStorageExportRouteImport } from './routes/api/storage-export'
 import { Route as AppIndexRouteImport } from './routes/app.index'
@@ -36,6 +38,7 @@ import { Route as AppInventoryRouteImport } from './routes/app.inventory'
 import { Route as AppLeadsRouteImport } from './routes/app.leads'
 import { Route as AppMyFranchiseRouteImport } from './routes/app.my-franchise'
 import { Route as AppMyStateRouteImport } from './routes/app.my-state'
+import { Route as AppPartnerAcademiesRouteImport } from './routes/app.partner-academies'
 import { Route as AppPosRouteImport } from './routes/app.pos'
 import { Route as AppReportsRouteImport } from './routes/app.reports'
 import { Route as AppSettingsRouteImport } from './routes/app.settings'
@@ -48,6 +51,8 @@ import { Route as InvoiceTokenRouteImport } from './routes/invoice.$token'
 import { Route as VerifyCodeRouteImport } from './routes/verify.$code'
 import { Route as ApiGoogleDriveAuthRouteImport } from './routes/api/google-drive/auth'
 import { Route as ApiGoogleDriveCallbackRouteImport } from './routes/api/google-drive/callback'
+import { Route as ApiPublicAcademyEnquiryRouteImport } from './routes/api/public/academy-enquiry'
+import { Route as ApiPublicPartnerAcademiesRouteImport } from './routes/api/public/partner-academies'
 import { Route as ApiPublicSocialLeadHookRouteImport } from './routes/api/public/social-lead-hook'
 import { Route as ApiPublicWebinarAttendRouteImport } from './routes/api/public/webinar-attend'
 import { Route as ApiPublicWebinarOnRegisterRouteImport } from './routes/api/public/webinar-on-register'
@@ -147,6 +152,16 @@ const SlugIndexRoute = SlugIndexRouteImport.update({
 const SlugRoomRoute = SlugRoomRouteImport.update({
   id: '/$slug/room',
   path: '/$slug/room',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AcademiesIndexRoute = AcademiesIndexRouteImport.update({
+  id: '/academies/',
+  path: '/academies/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AcademiesSlugRoute = AcademiesSlugRouteImport.update({
+  id: '/academies/$slug',
+  path: '/academies/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiStorageRoute = ApiStorageRouteImport.update({
@@ -250,6 +265,11 @@ const AppMyStateRoute = AppMyStateRouteImport.update({
   path: '/my-state',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPartnerAcademiesRoute = AppPartnerAcademiesRouteImport.update({
+  id: '/partner-academies',
+  path: '/partner-academies',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppPosRoute = AppPosRouteImport.update({
   id: '/pos',
   path: '/pos',
@@ -310,6 +330,17 @@ const ApiGoogleDriveCallbackRoute = ApiGoogleDriveCallbackRouteImport.update({
   path: '/api/google-drive/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicAcademyEnquiryRoute = ApiPublicAcademyEnquiryRouteImport.update({
+  id: '/api/public/academy-enquiry',
+  path: '/api/public/academy-enquiry',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPartnerAcademiesRoute =
+  ApiPublicPartnerAcademiesRouteImport.update({
+    id: '/api/public/partner-academies',
+    path: '/api/public/partner-academies',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicSocialLeadHookRoute = ApiPublicSocialLeadHookRouteImport.update({
   id: '/api/public/social-lead-hook',
   path: '/api/public/social-lead-hook',
@@ -659,6 +690,7 @@ export interface FileRoutesByFullPath {
   '/pricing': typeof PricingRoute
   '/signup': typeof SignupRoute
   '/$slug/room': typeof SlugRoomRoute
+  '/academies/$slug': typeof AcademiesSlugRoute
   '/api/storage': typeof ApiStorageRoute
   '/api/storage-export': typeof ApiStorageExportRoute
   '/app/academy': typeof AppAcademyRouteWithChildren
@@ -678,6 +710,7 @@ export interface FileRoutesByFullPath {
   '/app/leads': typeof AppLeadsRouteWithChildren
   '/app/my-franchise': typeof AppMyFranchiseRoute
   '/app/my-state': typeof AppMyStateRoute
+  '/app/partner-academies': typeof AppPartnerAcademiesRoute
   '/app/pos': typeof AppPosRouteWithChildren
   '/app/reports': typeof AppReportsRoute
   '/app/settings': typeof AppSettingsRouteWithChildren
@@ -689,9 +722,12 @@ export interface FileRoutesByFullPath {
   '/invoice/$token': typeof InvoiceTokenRoute
   '/verify/$code': typeof VerifyCodeRoute
   '/$slug/': typeof SlugIndexRoute
+  '/academies/': typeof AcademiesIndexRoute
   '/app/': typeof AppIndexRoute
   '/api/google-drive/auth': typeof ApiGoogleDriveAuthRoute
   '/api/google-drive/callback': typeof ApiGoogleDriveCallbackRoute
+  '/api/public/academy-enquiry': typeof ApiPublicAcademyEnquiryRoute
+  '/api/public/partner-academies': typeof ApiPublicPartnerAcademiesRoute
   '/api/public/social-lead-hook': typeof ApiPublicSocialLeadHookRoute
   '/api/public/webinar-attend': typeof ApiPublicWebinarAttendRoute
   '/api/public/webinar-on-register': typeof ApiPublicWebinarOnRegisterRoute
@@ -764,6 +800,7 @@ export interface FileRoutesByTo {
   '/pricing': typeof PricingRoute
   '/signup': typeof SignupRoute
   '/$slug/room': typeof SlugRoomRoute
+  '/academies/$slug': typeof AcademiesSlugRoute
   '/api/storage': typeof ApiStorageRoute
   '/api/storage-export': typeof ApiStorageExportRoute
   '/app/accounts': typeof AppAccountsRoute
@@ -779,6 +816,7 @@ export interface FileRoutesByTo {
   '/app/leads': typeof AppLeadsRouteWithChildren
   '/app/my-franchise': typeof AppMyFranchiseRoute
   '/app/my-state': typeof AppMyStateRoute
+  '/app/partner-academies': typeof AppPartnerAcademiesRoute
   '/app/reports': typeof AppReportsRoute
   '/app/state-franchises': typeof AppStateFranchisesRouteWithChildren
   '/app/support': typeof AppSupportRoute
@@ -787,9 +825,12 @@ export interface FileRoutesByTo {
   '/invoice/$token': typeof InvoiceTokenRoute
   '/verify/$code': typeof VerifyCodeRoute
   '/$slug': typeof SlugIndexRoute
+  '/academies': typeof AcademiesIndexRoute
   '/app': typeof AppIndexRoute
   '/api/google-drive/auth': typeof ApiGoogleDriveAuthRoute
   '/api/google-drive/callback': typeof ApiGoogleDriveCallbackRoute
+  '/api/public/academy-enquiry': typeof ApiPublicAcademyEnquiryRoute
+  '/api/public/partner-academies': typeof ApiPublicPartnerAcademiesRoute
   '/api/public/social-lead-hook': typeof ApiPublicSocialLeadHookRoute
   '/api/public/webinar-attend': typeof ApiPublicWebinarAttendRoute
   '/api/public/webinar-on-register': typeof ApiPublicWebinarOnRegisterRoute
@@ -864,6 +905,7 @@ export interface FileRoutesById {
   '/pricing': typeof PricingRoute
   '/signup': typeof SignupRoute
   '/$slug/room': typeof SlugRoomRoute
+  '/academies/$slug': typeof AcademiesSlugRoute
   '/api/storage': typeof ApiStorageRoute
   '/api/storage-export': typeof ApiStorageExportRoute
   '/app/academy': typeof AppAcademyRouteWithChildren
@@ -883,6 +925,7 @@ export interface FileRoutesById {
   '/app/leads': typeof AppLeadsRouteWithChildren
   '/app/my-franchise': typeof AppMyFranchiseRoute
   '/app/my-state': typeof AppMyStateRoute
+  '/app/partner-academies': typeof AppPartnerAcademiesRoute
   '/app/pos': typeof AppPosRouteWithChildren
   '/app/reports': typeof AppReportsRoute
   '/app/settings': typeof AppSettingsRouteWithChildren
@@ -894,9 +937,12 @@ export interface FileRoutesById {
   '/invoice/$token': typeof InvoiceTokenRoute
   '/verify/$code': typeof VerifyCodeRoute
   '/$slug/': typeof SlugIndexRoute
+  '/academies/': typeof AcademiesIndexRoute
   '/app/': typeof AppIndexRoute
   '/api/google-drive/auth': typeof ApiGoogleDriveAuthRoute
   '/api/google-drive/callback': typeof ApiGoogleDriveCallbackRoute
+  '/api/public/academy-enquiry': typeof ApiPublicAcademyEnquiryRoute
+  '/api/public/partner-academies': typeof ApiPublicPartnerAcademiesRoute
   '/api/public/social-lead-hook': typeof ApiPublicSocialLeadHookRoute
   '/api/public/webinar-attend': typeof ApiPublicWebinarAttendRoute
   '/api/public/webinar-on-register': typeof ApiPublicWebinarOnRegisterRoute
@@ -972,6 +1018,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/signup'
     | '/$slug/room'
+    | '/academies/$slug'
     | '/api/storage'
     | '/api/storage-export'
     | '/app/academy'
@@ -991,6 +1038,7 @@ export interface FileRouteTypes {
     | '/app/leads'
     | '/app/my-franchise'
     | '/app/my-state'
+    | '/app/partner-academies'
     | '/app/pos'
     | '/app/reports'
     | '/app/settings'
@@ -1002,9 +1050,12 @@ export interface FileRouteTypes {
     | '/invoice/$token'
     | '/verify/$code'
     | '/$slug/'
+    | '/academies/'
     | '/app/'
     | '/api/google-drive/auth'
     | '/api/google-drive/callback'
+    | '/api/public/academy-enquiry'
+    | '/api/public/partner-academies'
     | '/api/public/social-lead-hook'
     | '/api/public/webinar-attend'
     | '/api/public/webinar-on-register'
@@ -1077,6 +1128,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/signup'
     | '/$slug/room'
+    | '/academies/$slug'
     | '/api/storage'
     | '/api/storage-export'
     | '/app/accounts'
@@ -1092,6 +1144,7 @@ export interface FileRouteTypes {
     | '/app/leads'
     | '/app/my-franchise'
     | '/app/my-state'
+    | '/app/partner-academies'
     | '/app/reports'
     | '/app/state-franchises'
     | '/app/support'
@@ -1100,9 +1153,12 @@ export interface FileRouteTypes {
     | '/invoice/$token'
     | '/verify/$code'
     | '/$slug'
+    | '/academies'
     | '/app'
     | '/api/google-drive/auth'
     | '/api/google-drive/callback'
+    | '/api/public/academy-enquiry'
+    | '/api/public/partner-academies'
     | '/api/public/social-lead-hook'
     | '/api/public/webinar-attend'
     | '/api/public/webinar-on-register'
@@ -1176,6 +1232,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/signup'
     | '/$slug/room'
+    | '/academies/$slug'
     | '/api/storage'
     | '/api/storage-export'
     | '/app/academy'
@@ -1195,6 +1252,7 @@ export interface FileRouteTypes {
     | '/app/leads'
     | '/app/my-franchise'
     | '/app/my-state'
+    | '/app/partner-academies'
     | '/app/pos'
     | '/app/reports'
     | '/app/settings'
@@ -1206,9 +1264,12 @@ export interface FileRouteTypes {
     | '/invoice/$token'
     | '/verify/$code'
     | '/$slug/'
+    | '/academies/'
     | '/app/'
     | '/api/google-drive/auth'
     | '/api/google-drive/callback'
+    | '/api/public/academy-enquiry'
+    | '/api/public/partner-academies'
     | '/api/public/social-lead-hook'
     | '/api/public/webinar-attend'
     | '/api/public/webinar-on-register'
@@ -1283,14 +1344,18 @@ export interface RootRouteChildren {
   PricingRoute: typeof PricingRoute
   SignupRoute: typeof SignupRoute
   SlugRoomRoute: typeof SlugRoomRoute
+  AcademiesSlugRoute: typeof AcademiesSlugRoute
   ApiStorageRoute: typeof ApiStorageRoute
   ApiStorageExportRoute: typeof ApiStorageExportRoute
   ImpTokenRoute: typeof ImpTokenRoute
   InvoiceTokenRoute: typeof InvoiceTokenRoute
   VerifyCodeRoute: typeof VerifyCodeRoute
   SlugIndexRoute: typeof SlugIndexRoute
+  AcademiesIndexRoute: typeof AcademiesIndexRoute
   ApiGoogleDriveAuthRoute: typeof ApiGoogleDriveAuthRoute
   ApiGoogleDriveCallbackRoute: typeof ApiGoogleDriveCallbackRoute
+  ApiPublicAcademyEnquiryRoute: typeof ApiPublicAcademyEnquiryRoute
+  ApiPublicPartnerAcademiesRoute: typeof ApiPublicPartnerAcademiesRoute
   ApiPublicSocialLeadHookRoute: typeof ApiPublicSocialLeadHookRoute
   ApiPublicWebinarAttendRoute: typeof ApiPublicWebinarAttendRoute
   ApiPublicWebinarOnRegisterRoute: typeof ApiPublicWebinarOnRegisterRoute
@@ -1354,6 +1419,20 @@ declare module '@tanstack/react-router' {
       path: '/$slug/room'
       fullPath: '/$slug/room'
       preLoaderRoute: typeof SlugRoomRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/academies/': {
+      id: '/academies/'
+      path: '/academies'
+      fullPath: '/academies/'
+      preLoaderRoute: typeof AcademiesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/academies/$slug': {
+      id: '/academies/$slug'
+      path: '/academies/$slug'
+      fullPath: '/academies/$slug'
+      preLoaderRoute: typeof AcademiesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/storage': {
@@ -1496,6 +1575,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMyStateRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/partner-academies': {
+      id: '/app/partner-academies'
+      path: '/partner-academies'
+      fullPath: '/app/partner-academies'
+      preLoaderRoute: typeof AppPartnerAcademiesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/pos': {
       id: '/app/pos'
       path: '/pos'
@@ -1578,6 +1664,20 @@ declare module '@tanstack/react-router' {
       path: '/api/google-drive/callback'
       fullPath: '/api/google-drive/callback'
       preLoaderRoute: typeof ApiGoogleDriveCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/academy-enquiry': {
+      id: '/api/public/academy-enquiry'
+      path: '/api/public/academy-enquiry'
+      fullPath: '/api/public/academy-enquiry'
+      preLoaderRoute: typeof ApiPublicAcademyEnquiryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/partner-academies': {
+      id: '/api/public/partner-academies'
+      path: '/api/public/partner-academies'
+      fullPath: '/api/public/partner-academies'
+      preLoaderRoute: typeof ApiPublicPartnerAcademiesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/social-lead-hook': {
@@ -2285,6 +2385,7 @@ interface AppRouteChildren {
   AppLeadsRoute: typeof AppLeadsRouteWithChildren
   AppMyFranchiseRoute: typeof AppMyFranchiseRoute
   AppMyStateRoute: typeof AppMyStateRoute
+  AppPartnerAcademiesRoute: typeof AppPartnerAcademiesRoute
   AppPosRoute: typeof AppPosRouteWithChildren
   AppReportsRoute: typeof AppReportsRoute
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
@@ -2319,6 +2420,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppLeadsRoute: AppLeadsRouteWithChildren,
   AppMyFranchiseRoute: AppMyFranchiseRoute,
   AppMyStateRoute: AppMyStateRoute,
+  AppPartnerAcademiesRoute: AppPartnerAcademiesRoute,
   AppPosRoute: AppPosRouteWithChildren,
   AppReportsRoute: AppReportsRoute,
   AppSettingsRoute: AppSettingsRouteWithChildren,
@@ -2344,14 +2446,18 @@ const rootRouteChildren: RootRouteChildren = {
   PricingRoute: PricingRoute,
   SignupRoute: SignupRoute,
   SlugRoomRoute: SlugRoomRoute,
+  AcademiesSlugRoute: AcademiesSlugRoute,
   ApiStorageRoute: ApiStorageRoute,
   ApiStorageExportRoute: ApiStorageExportRoute,
   ImpTokenRoute: ImpTokenRoute,
   InvoiceTokenRoute: InvoiceTokenRoute,
   VerifyCodeRoute: VerifyCodeRoute,
   SlugIndexRoute: SlugIndexRoute,
+  AcademiesIndexRoute: AcademiesIndexRoute,
   ApiGoogleDriveAuthRoute: ApiGoogleDriveAuthRoute,
   ApiGoogleDriveCallbackRoute: ApiGoogleDriveCallbackRoute,
+  ApiPublicAcademyEnquiryRoute: ApiPublicAcademyEnquiryRoute,
+  ApiPublicPartnerAcademiesRoute: ApiPublicPartnerAcademiesRoute,
   ApiPublicSocialLeadHookRoute: ApiPublicSocialLeadHookRoute,
   ApiPublicWebinarAttendRoute: ApiPublicWebinarAttendRoute,
   ApiPublicWebinarOnRegisterRoute: ApiPublicWebinarOnRegisterRoute,

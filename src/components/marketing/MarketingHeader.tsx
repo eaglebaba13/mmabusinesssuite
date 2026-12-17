@@ -7,8 +7,9 @@ import { useAuth } from "@/lib/auth-context";
 
 const NAV = [
   { to: "/", label: "Home" },
+  { to: "/academies", label: "Partner Academies" },
   { to: "/pricing", label: "Pricing" },
-];
+] as const;
 
 export function MarketingHeader() {
   const [open, setOpen] = React.useState(false);

@@ -49,8 +49,11 @@ export const SIDEBAR_SECTIONS: SidebarSection[] = [
   {
     key: "academy",
     label: "Academy",
-    description: "Academy module",
-    items: [{ id: "/app/academy", label: "Academy" }],
+    description: "Academy & Partner Academies",
+    items: [
+      { id: "/app/academy", label: "Academy" },
+      { id: "/app/partner-academies", label: "Partner Academies" },
+    ],
   },
   {
     key: "inventory",

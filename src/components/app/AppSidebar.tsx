@@ -53,6 +53,7 @@ const NAV_FRANCHISE_NETWORK = [
 
 const NAV_ACADEMY = [
   { title: "Academy", url: "/app/academy" as const, icon: GraduationCap },
+  { title: "Partner Academies", url: "/app/partner-academies" as const, icon: Store },
 ] as const;
 
 const NAV_INVENTORY = [

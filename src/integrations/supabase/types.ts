@@ -14,6 +14,104 @@ export type Database = {
   }
   public: {
     Tables: {
+      academy_courses: {
+        Row: {
+          category_group: string
+          created_at: string
+          duration_label: string
+          id: string
+          is_active: boolean
+          modules: Json
+          short_summary: string
+          slug: string
+          sort_order: number
+          superprofile_url: string
+          thumbnail_url: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          category_group: string
+          created_at?: string
+          duration_label: string
+          id?: string
+          is_active?: boolean
+          modules?: Json
+          short_summary: string
+          slug: string
+          sort_order?: number
+          superprofile_url?: string
+          thumbnail_url?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          category_group?: string
+          created_at?: string
+          duration_label?: string
+          id?: string
+          is_active?: boolean
+          modules?: Json
+          short_summary?: string
+          slug?: string
+          sort_order?: number
+          superprofile_url?: string
+          thumbnail_url?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      academy_enquiries: {
+        Row: {
+          academy_slug: string
+          city: string | null
+          course_id: string | null
+          course_name: string | null
+          created_at: string
+          email: string | null
+          id: string
+          message: string | null
+          mobile: string
+          name: string
+          preferred_mode: string | null
+        }
+        Insert: {
+          academy_slug: string
+          city?: string | null
+          course_id?: string | null
+          course_name?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          message?: string | null
+          mobile: string
+          name: string
+          preferred_mode?: string | null
+        }
+        Update: {
+          academy_slug?: string
+          city?: string | null
+          course_id?: string | null
+          course_name?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          message?: string | null
+          mobile?: string
+          name?: string
+          preferred_mode?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_enquiries_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "academy_courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ad_campaigns: {
         Row: {
           body: string | null
@@ -4577,6 +4675,114 @@ export type Database = {
         }
         Relationships: []
       }
+      global_settings: {
+        Row: {
+          common_phone: string
+          common_whatsapp: string
+          default_superprofile_url: string
+          id: number
+          updated_at: string
+        }
+        Insert: {
+          common_phone?: string
+          common_whatsapp?: string
+          default_superprofile_url?: string
+          id?: number
+          updated_at?: string
+        }
+        Update: {
+          common_phone?: string
+          common_whatsapp?: string
+          default_superprofile_url?: string
+          id?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      partner_academies: {
+        Row: {
+          about_story: string | null
+          address: string | null
+          approval_status: string
+          approval_token: string
+          approved_at: string | null
+          approved_by: string | null
+          city: string | null
+          client_notes: string | null
+          course_overrides: Json
+          created_at: string
+          founder_image_url: string | null
+          gallery_images: Json
+          hero_image_url: string | null
+          highlights: Json
+          id: string
+          is_active: boolean
+          local_email: string | null
+          locality: string | null
+          logo_url: string | null
+          map_url: string | null
+          name: string
+          slug: string
+          tagline: string | null
+          theme_config: Json
+          updated_at: string
+        }
+        Insert: {
+          about_story?: string | null
+          address?: string | null
+          approval_status?: string
+          approval_token?: string
+          approved_at?: string | null
+          approved_by?: string | null
+          city?: string | null
+          client_notes?: string | null
+          course_overrides?: Json
+          created_at?: string
+          founder_image_url?: string | null
+          gallery_images?: Json
+          hero_image_url?: string | null
+          highlights?: Json
+          id?: string
+          is_active?: boolean
+          local_email?: string | null
+          locality?: string | null
+          logo_url?: string | null
+          map_url?: string | null
+          name: string
+          slug: string
+          tagline?: string | null
+          theme_config?: Json
+          updated_at?: string
+        }
+        Update: {
+          about_story?: string | null
+          address?: string | null
+          approval_status?: string
+          approval_token?: string
+          approved_at?: string | null
+          approved_by?: string | null
+          city?: string | null
+          client_notes?: string | null
+          course_overrides?: Json
+          created_at?: string
+          founder_image_url?: string | null
+          gallery_images?: Json
+          hero_image_url?: string | null
+          highlights?: Json
+          id?: string
+          is_active?: boolean
+          local_email?: string | null
+          locality?: string | null
+          logo_url?: string | null
+          map_url?: string | null
+          name?: string
+          slug?: string
+          tagline?: string | null
+          theme_config?: Json
+          updated_at?: string
+        }
+        Relationships: []
+      }
       webinar_global_integrations: {
         Row: {
           custom_tracker_name: string | null
@@ -5083,7 +5289,44 @@ export type Database = {
           variable_roi: number
         }[]
       }
+      get_partner_academy_by_review_token: {
+        Args: { _slug: string; _token: string }
+        Returns: {
+          about_story: string | null
+          address: string | null
+          approval_status: string
+          approved_at: string | null
+          approved_by: string | null
+          city: string | null
+          client_notes: string | null
+          course_overrides: Json
+          founder_image_url: string | null
+          gallery_images: Json
+          hero_image_url: string | null
+          highlights: Json
+          id: string
+          is_active: boolean
+          local_email: string | null
+          locality: string | null
+          logo_url: string | null
+          map_url: string | null
+          name: string
+          slug: string
+          tagline: string | null
+          theme_config: Json
+        }[]
+      }
       get_public_invoice: { Args: { _token: string }; Returns: Json }
+      submit_partner_client_approval: {
+        Args: {
+          _action: string
+          _approved_by: string
+          _client_notes?: string
+          _slug: string
+          _token: string
+        }
+        Returns: Json
+      }
       get_webinar_tracker_config: {
         Args: { _webinar_id: string }
         Returns: {

@@ -14,7 +14,7 @@ const FRANCHISEE_BLOCKED = [
   "/app/franchise-products", "/app/agreements",
   "/app/finance", "/app/billing", "/app/payouts", "/app/accounts", "/app/reports",
   "/app/dashboards", "/app/audit-logs", "/app/impersonation-sessions", "/app/hr", "/app/academy",
-  "/app/webinars", "/app/settings", "/app/trainer",
+  "/app/partner-academies", "/app/webinars", "/app/settings", "/app/trainer",
 ];
 const ADMIN_ONLY = ["/app/audit-logs", "/app/impersonation-sessions", "/app/state-franchises", "/app/settings", "/app/dashboard"];
 const ACCOUNTS_OR_ADMIN = ["/app/billing", "/app/finance", "/app/payouts", "/app/accounts", "/app/reports", "/app/dashboards"];
