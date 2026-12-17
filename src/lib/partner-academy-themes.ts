@@ -178,7 +178,7 @@ export function resolveCourseCheckoutUrl(
   const perPartner = overrides[course.slug]?.superprofile_url?.trim();
   if (perPartner) return perPartner;
   if (course.superprofile_url?.trim()) return course.superprofile_url.trim();
-  return defaultUrl?.trim() || "https://superprofile.bio/makemeartist";
+  return defaultUrl?.trim() || "https://superprofile.bio/makemeartistt";
 }
 
 export function getThemeStyles(theme: PartnerThemeConfig) {

@@ -1,5 +1,4 @@
 import * as React from "react";
-import { Link } from "@tanstack/react-router";
 import {
   Phone,
   MessageCircle,
@@ -1169,44 +1168,93 @@ export function PartnerAcademyLanding({
         </div>
       </section>
 
-      {/* Luxury Footer */}
+      {/* Luxury 2-Column Footer */}
       <footer
         className="px-5 py-12 text-xs"
         style={{ borderTop: `1px solid ${styles.hairline}` }}
       >
-        <div className="mx-auto grid max-w-7xl gap-8 md:grid-cols-3">
-          <div className="space-y-2">
-            <div className="text-base font-semibold" style={{ fontFamily: "var(--pa-heading-font)" }}>
-              {academy.name}
+        <div className="mx-auto grid max-w-7xl items-center gap-8 md:grid-cols-2">
+          {/* Left: Partner Academy Logo, Name, Branch Address & Common Number */}
+          <div className="flex items-start gap-4">
+            {academy.logo_url ? (
+              <img
+                src={academy.logo_url}
+                alt={academy.name}
+                className="h-12 w-12 shrink-0 rounded-full object-cover"
+                style={{ border: `1px solid ${theme.primary_color}66` }}
+              />
+            ) : (
+              <div
+                className="flex h-12 w-12 shrink-0 items-center justify-center text-base font-semibold"
+                style={{
+                  backgroundColor: theme.secondary_color,
+                  color: theme.primary_color,
+                  border: `1px solid ${theme.primary_color}55`,
+                  borderRadius: styles.btnRadius,
+                  fontFamily: "var(--pa-heading-font)",
+                }}
+              >
+                {initials || "MMA"}
+              </div>
+            )}
+            <div className="space-y-1.5">
+              <div className="text-base font-semibold leading-tight" style={{ fontFamily: "var(--pa-heading-font)" }}>
+                {academy.name}
+              </div>
+              <p style={{ color: styles.mutedText }}>
+                {academy.address || `${academy.locality ?? ""} ${academy.city ?? ""}`}
+              </p>
+              <a
+                href={`tel:${commonPhone.replace(/\s+/g, "")}`}
+                className="inline-flex items-center gap-1.5 font-medium hover:underline"
+                style={{ color: theme.primary_color }}
+              >
+                <Phone className="h-3.5 w-3.5" /> Central Admissions: {commonPhone}
+              </a>
             </div>
-            <p style={{ color: styles.mutedText }}>{academy.address || `${academy.locality ?? ""} ${academy.city ?? ""}`}</p>
-            <p style={{ color: theme.primary_color }}>Central Admissions: {commonPhone}</p>
           </div>
-          <div>
-            <div className="mb-2.5 font-semibold uppercase tracking-[0.16em]" style={{ color: theme.primary_color }}>
-              Partner Academies
-            </div>
-            <ul className="space-y-1.5" style={{ color: styles.mutedText }}>
-              {partnerDirectory.slice(0, 6).map((p) => (
-                <li key={p.id}>
-                  <Link
-                    to={isMainMakemeartistHost ? "/$slug" : "/academies/$slug"}
-                    params={{ slug: p.slug }}
-                    className="hover:underline"
-                  >
-                    {p.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="space-y-2">
-            <div className="font-semibold uppercase tracking-[0.16em]" style={{ color: theme.primary_color }}>
-              Powered by Make Me Artist
-            </div>
-            <p style={{ color: styles.mutedText }}>
-              Curriculum, Certification &amp; Superprofile Admissions powered by{" "}
-              <a href="https://makemeartist.com" className="underline">makemeartist.com</a>.
+
+          {/* Right: Official MakeMeArtist Logo & Powered By Credit */}
+          <div className="flex flex-col items-start md:items-end md:text-right space-y-2">
+            <a
+              href="https://makemeartist.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2.5 group"
+            >
+              <div
+                className="flex h-9 w-9 items-center justify-center rounded-lg shadow-sm transition-transform group-hover:scale-105"
+                style={{ backgroundColor: theme.primary_color, color: styles.ctaText }}
+              >
+                <Sparkles className="h-4 w-4" strokeWidth={2.4} />
+              </div>
+              <div className="flex flex-col text-left leading-none">
+                <span
+                  className="text-base font-semibold tracking-tight"
+                  style={{ fontFamily: "var(--pa-heading-font)" }}
+                >
+                  MakeMe<span style={{ color: theme.primary_color }}>Artist</span>
+                </span>
+                <span
+                  className="text-[9px] uppercase tracking-[0.2em]"
+                  style={{ color: styles.mutedText }}
+                >
+                  Official Academy Partner
+                </span>
+              </div>
+            </a>
+            <p className="text-[11px]" style={{ color: styles.mutedText }}>
+              Powered by{" "}
+              <a
+                href="https://makemeartist.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline-offset-2 hover:underline font-medium"
+                style={{ color: theme.primary_color }}
+              >
+                Make Me Artist
+              </a>{" "}
+              · Curriculum &amp; Superprofile Admissions
             </p>
           </div>
         </div>

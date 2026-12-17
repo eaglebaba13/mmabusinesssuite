@@ -1,6 +1,7 @@
 import * as React from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { format } from "date-fns";
 import {
   Building2,
   Palette,
@@ -14,6 +15,8 @@ import {
   Pencil,
   Globe,
   Sparkles,
+  MessageCircle,
+  Inbox,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -42,6 +45,7 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ClientThemeStudio } from "@/components/app/partner-academies/ClientThemeStudio";
 import {
+  formatWhatsAppHref,
   slugifyAcademyName,
   type AcademyCourseRow,
   type GlobalSettingsRow,
@@ -58,6 +62,8 @@ function PartnerAcademiesAdminPage() {
   const [activeTab, setActiveTab] = React.useState("academies");
   const [search, setSearch] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState<string>("all");
+  const [enquiryBranchFilter, setEnquiryBranchFilter] = React.useState<string>("all");
+  const [enquirySearch, setEnquirySearch] = React.useState("");
   const [studioSelectedId, setStudioSelectedId] = React.useState<string | null>(null);
 
   // Partner Academy Editor Modal state
@@ -353,8 +359,11 @@ function PartnerAcademiesAdminPage() {
           <TabsTrigger value="courses">
             <BookOpen className="mr-1.5 h-3.5 w-3.5" /> 10 Courses &amp; Superprofile ({courses.length})
           </TabsTrigger>
+          <TabsTrigger value="enquiries">
+            <Inbox className="mr-1.5 h-3.5 w-3.5" /> Admission Enquiries ({enquiries.length})
+          </TabsTrigger>
           <TabsTrigger value="global">
-            <Phone className="mr-1.5 h-3.5 w-3.5" /> Common Contact &amp; Enquiries ({enquiries.length})
+            <Phone className="mr-1.5 h-3.5 w-3.5" /> 1 Common Number
           </TabsTrigger>
         </TabsList>
 
@@ -511,7 +520,112 @@ function PartnerAcademiesAdminPage() {
           </Card>
         </TabsContent>
 
-        {/* TAB 4: Global Single Common Number & Enquiries */}
+        {/* TAB 4: Dedicated Admission Enquiries */}
+        <TabsContent value="enquiries" className="mt-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="relative flex-1 min-w-[220px]">
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                className="pl-9"
+                placeholder="Search student name, mobile, city or course…"
+                value={enquirySearch}
+                onChange={(e) => setEnquirySearch(e.target.value)}
+              />
+            </div>
+            <Select value={enquiryBranchFilter} onValueChange={setEnquiryBranchFilter}>
+              <SelectTrigger className="w-64"><SelectValue placeholder="All Partner Branches" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Partner Branches</SelectItem>
+                {academies.map((a) => (
+                  <SelectItem key={a.id} value={a.slug}>{a.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <Card className="glass overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Date / Time</TableHead>
+                  <TableHead>Partner Academy / Branch</TableHead>
+                  <TableHead>Student Name</TableHead>
+                  <TableHead>Mobile / WhatsApp</TableHead>
+                  <TableHead>Course Interest</TableHead>
+                  <TableHead>City</TableHead>
+                  <TableHead>Preferred Batch</TableHead>
+                  <TableHead>Message</TableHead>
+                  <TableHead className="text-right">Reply</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {enquiries
+                  .filter((e) => {
+                    if (enquiryBranchFilter !== "all" && e.academy_slug !== enquiryBranchFilter) return false;
+                    const q = enquirySearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      e.name.toLowerCase().includes(q) ||
+                      e.mobile.toLowerCase().includes(q) ||
+                      (e.city ?? "").toLowerCase().includes(q) ||
+                      (e.course_name ?? "").toLowerCase().includes(q) ||
+                      e.academy_slug.toLowerCase().includes(q)
+                    );
+                  })
+                  .map((e) => {
+                    const branch = academies.find((a) => a.slug === e.academy_slug);
+                    const branchLabel = branch?.name ?? e.academy_slug;
+                    const waReplyUrl = formatWhatsAppHref(
+                      e.mobile,
+                      `Hi ${e.name}, thank you for enquiring at ${branchLabel}${e.course_name ? ` regarding ${e.course_name}` : ""}. How can our admissions team help you today?`,
+                    );
+                    return (
+                      <TableRow key={e.id}>
+                        <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
+                          {format(new Date(e.created_at), "dd MMM yyyy, HH:mm")}
+                        </TableCell>
+                        <TableCell>
+                          <div className="font-medium text-xs">{branchLabel}</div>
+                          <div className="font-mono text-[10px] text-gold">{e.academy_slug}</div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="font-medium text-sm">{e.name}</div>
+                          {e.email && <div className="text-[11px] text-muted-foreground">{e.email}</div>}
+                        </TableCell>
+                        <TableCell className="font-mono text-xs">{e.mobile}</TableCell>
+                        <TableCell className="text-xs">{e.course_name || "General"}</TableCell>
+                        <TableCell className="text-xs">{e.city || "—"}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className="text-[10px] capitalize">
+                            {e.preferred_mode || "offline"}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="max-w-xs text-xs text-muted-foreground">
+                          {e.message || "—"}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <a href={waReplyUrl} target="_blank" rel="noopener noreferrer">
+                            <Button size="sm" variant="outline" className="h-7 text-[11px] text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10">
+                              <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp
+                            </Button>
+                          </a>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                {enquiries.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={9} className="py-10 text-center text-xs text-muted-foreground">
+                      No partner academy admission enquiries submitted yet.
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </Card>
+        </TabsContent>
+
+        {/* TAB 5: Global Single Common Number */}
         <TabsContent value="global" className="mt-5 space-y-6">
           <Card className="glass border-gold/30 p-6 space-y-4">
             <div className="flex items-center justify-between">
@@ -551,44 +665,6 @@ function PartnerAcademiesAdminPage() {
                 {saveGlobal.isPending ? "Saving…" : "Save Global Contact Settings"}
               </Button>
             </div>
-          </Card>
-
-          <Card className="glass overflow-hidden">
-            <div className="border-b border-border/50 px-5 py-3">
-              <h3 className="font-display text-base">Recent Student &amp; Partner Enquiries</h3>
-            </div>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Student</TableHead>
-                  <TableHead>Academy Branch</TableHead>
-                  <TableHead>Course</TableHead>
-                  <TableHead>Mode / City</TableHead>
-                  <TableHead>Message</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {enquiries.map((e) => (
-                  <TableRow key={e.id}>
-                    <TableCell>
-                      <div className="font-medium text-sm">{e.name}</div>
-                      <div className="text-xs text-muted-foreground">{e.mobile} {e.email ? `· ${e.email}` : ""}</div>
-                    </TableCell>
-                    <TableCell className="font-mono text-xs text-gold">{e.academy_slug}</TableCell>
-                    <TableCell className="text-xs">{e.course_name || "General"}</TableCell>
-                    <TableCell className="text-xs capitalize">{e.preferred_mode} · {e.city || "—"}</TableCell>
-                    <TableCell className="text-xs text-muted-foreground max-w-xs truncate">{e.message || "—"}</TableCell>
-                  </TableRow>
-                ))}
-                {enquiries.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={5} className="py-8 text-center text-xs text-muted-foreground">
-                      No partner academy enquiries submitted yet.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
           </Card>
         </TabsContent>
       </Tabs>

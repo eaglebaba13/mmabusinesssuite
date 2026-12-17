@@ -36,6 +36,9 @@ import { Logo } from "@/components/brand/Logo";
 import { useAuth } from "@/lib/auth-context";
 import { useSidebarHidden, type SidebarSectionKey } from "@/lib/sidebar-visibility";
 
+const SIDEBAR_BTN_CLASS =
+  "text-neutral-300 hover:bg-white/5 hover:text-white data-[active=true]:!bg-gradient-to-r data-[active=true]:!from-[#e2bd5b] data-[active=true]:!to-[#c9a84c] data-[active=true]:!text-[#0c0a06] data-[active=true]:!font-semibold data-[active=true]:shadow-gold data-[active=true]:hover:!text-[#0c0a06] data-[active=true]:[&>svg]:!text-[#0c0a06]";
+
 const NAV_MAIN = [
   { title: "Dashboard", url: "/app/dashboard" as const, icon: LayoutDashboard },
   { title: "Leads", url: "/app/leads" as const, icon: Users },
@@ -149,7 +152,7 @@ export function AppSidebar() {
                       asChild
                       isActive={isActive(item.url)}
                       tooltip={item.title}
-                      className="data-[active=true]:bg-gradient-gold data-[active=true]:text-background"
+                      className={SIDEBAR_BTN_CLASS}
                     >
                       <Link to={item.url}>
                         <item.icon className="h-4 w-4" />
@@ -176,7 +179,7 @@ export function AppSidebar() {
                       asChild
                       isActive={isActive(item.url)}
                       tooltip={item.title}
-                      className="data-[active=true]:bg-gradient-gold data-[active=true]:text-background"
+                      className={SIDEBAR_BTN_CLASS}
                     >
                       <Link to={item.url}>
                         <item.icon className="h-4 w-4" />
@@ -204,7 +207,7 @@ export function AppSidebar() {
                       asChild
                       isActive={isActive(item.url)}
                       tooltip={item.title}
-                      className="data-[active=true]:bg-gradient-gold data-[active=true]:text-background"
+                      className={SIDEBAR_BTN_CLASS}
                     >
                       <Link to={item.url}>
                         <item.icon className="h-4 w-4" />
@@ -231,7 +234,7 @@ export function AppSidebar() {
                       asChild
                       isActive={isActive(item.url)}
                       tooltip={item.title}
-                      className="data-[active=true]:bg-gradient-gold data-[active=true]:text-background"
+                      className={SIDEBAR_BTN_CLASS}
                     >
                       <Link to={item.url}>
                         <item.icon className="h-4 w-4" />
@@ -258,7 +261,7 @@ export function AppSidebar() {
                       asChild
                       isActive={isActive(item.url)}
                       tooltip={item.title}
-                      className="data-[active=true]:bg-gradient-gold data-[active=true]:text-background"
+                      className={SIDEBAR_BTN_CLASS}
                     >
                       <Link to={item.url}>
                         <item.icon className="h-4 w-4" />
@@ -285,7 +288,7 @@ export function AppSidebar() {
                       asChild
                       isActive={isActive(item.url)}
                       tooltip={item.title}
-                      className="data-[active=true]:bg-gradient-gold data-[active=true]:text-background"
+                      className={SIDEBAR_BTN_CLASS}
                     >
                       <Link to={item.url}>
                         <item.icon className="h-4 w-4" />
@@ -306,7 +309,7 @@ export function AppSidebar() {
               <SidebarMenu>
                 {NAV_INSIGHTS.filter((item) => itemOn(item.url)).map((item) => (
                   <SidebarMenuItem key={item.url}>
-                    <SidebarMenuButton asChild isActive={isActive(item.url) || (item.url.startsWith("/app/dashboards") && location.pathname.startsWith("/app/dashboards"))} tooltip={item.title} className="data-[active=true]:bg-gradient-gold data-[active=true]:text-background">
+                    <SidebarMenuButton asChild isActive={isActive(item.url) || (item.url.startsWith("/app/dashboards") && location.pathname.startsWith("/app/dashboards"))} tooltip={item.title} className={SIDEBAR_BTN_CLASS}>
                       <Link to={item.url}>
                         <item.icon className="h-4 w-4" />
                         <span>{item.title}</span>
@@ -332,7 +335,7 @@ export function AppSidebar() {
                       asChild
                       isActive={isActive(item.url)}
                       tooltip={item.title}
-                      className="data-[active=true]:bg-gradient-gold data-[active=true]:text-background"
+                      className={SIDEBAR_BTN_CLASS}
                     >
                       <Link to={item.url}>
                         <item.icon className="h-4 w-4" />
@@ -359,7 +362,7 @@ export function AppSidebar() {
                       asChild
                       isActive={isActive(item.url)}
                       tooltip={item.title}
-                      className="data-[active=true]:bg-gradient-gold data-[active=true]:text-background"
+                      className={SIDEBAR_BTN_CLASS}
                     >
                       <Link to={item.url}>
                         <item.icon className="h-4 w-4" />
@@ -389,7 +392,7 @@ export function AppSidebar() {
                         asChild
                         isActive={active}
                         tooltip={item.title}
-                        className="data-[active=true]:bg-gradient-gold data-[active=true]:text-background"
+                        className={SIDEBAR_BTN_CLASS}
                       >
                         <Link to={item.url} search={item.search}>
                           <item.icon className="h-4 w-4" />
@@ -417,7 +420,7 @@ export function AppSidebar() {
                       asChild
                       isActive={isActive(item.url)}
                       tooltip={item.title}
-                      className="data-[active=true]:bg-gradient-gold data-[active=true]:text-background"
+                      className={SIDEBAR_BTN_CLASS}
                     >
                       <Link to={item.url}>
                         <item.icon className="h-4 w-4" />
@@ -444,7 +447,7 @@ export function AppSidebar() {
                       asChild
                       isActive={isActive(item.url)}
                       tooltip={item.title}
-                      className="data-[active=true]:bg-gradient-gold data-[active=true]:text-background"
+                      className={SIDEBAR_BTN_CLASS}
                     >
                       <Link to={item.url}>
                         <item.icon className="h-4 w-4" />
@@ -467,7 +470,7 @@ export function AppSidebar() {
                 asChild
                 isActive={isActive(item.url)}
                 tooltip={item.title}
-                className="data-[active=true]:bg-gradient-gold data-[active=true]:text-background"
+                className={SIDEBAR_BTN_CLASS}
               >
                 <Link to={item.url}>
                   <item.icon className="h-4 w-4" />
