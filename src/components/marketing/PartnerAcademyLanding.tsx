@@ -455,7 +455,7 @@ export function PartnerAcademyLanding({
 
           <nav className="hidden items-center gap-7 text-xs font-medium lg:flex" style={{ color: styles.mutedText }}>
             <a href="#academy-philosophy" className="hover:opacity-100 opacity-85">Philosophy</a>
-            <a href="#academy-courses" className="hover:opacity-100 opacity-85">10 Courses</a>
+            <a href="#academy-courses" className="hover:opacity-100 opacity-85">Courses</a>
             <a href="#academy-gallery" className="hover:opacity-100 opacity-85">Lookbook</a>
             <a href="#academy-enquiry" className="hover:opacity-100 opacity-85">Admissions</a>
           </nav>
@@ -547,7 +547,7 @@ export function PartnerAcademyLanding({
                       borderRadius: styles.btnRadius,
                     }}
                   >
-                    Explore 10 Courses <ArrowUpRight className="h-4 w-4" />
+                    Explore Courses <ArrowUpRight className="h-4 w-4" />
                   </a>
                   <button
                     type="button"
@@ -596,7 +596,7 @@ export function PartnerAcademyLanding({
                   borderRadius: styles.btnRadius,
                 }}
               >
-                Explore 10 Courses <ArrowUpRight className="h-4 w-4" />
+                Explore Courses <ArrowUpRight className="h-4 w-4" />
               </a>
               <button
                 type="button"
@@ -652,7 +652,7 @@ export function PartnerAcademyLanding({
                     borderRadius: styles.btnRadius,
                   }}
                 >
-                  Browse 10 Courses <ArrowUpRight className="h-4 w-4" />
+                  Explore Courses <ArrowUpRight className="h-4 w-4" />
                 </a>
                 <button
                   type="button"
@@ -786,7 +786,7 @@ export function PartnerAcademyLanding({
                 className="mt-2 text-3xl font-semibold md:text-5xl"
                 style={{ fontFamily: "var(--pa-heading-font)" }}
               >
-                10 Signature Beauty Programmes
+                Signature Beauty Programmes
               </h2>
               <p className="mt-2 text-sm" style={{ color: styles.mutedText }}>
                 5 Intensive 1-Month Pro Diplomas &amp; 5 High-Impact 2–7 Day Short-Term Workshops — enroll instantly via Superprofile.
@@ -795,7 +795,7 @@ export function PartnerAcademyLanding({
             <div className="flex flex-wrap gap-2 text-xs">
               {(
                 [
-                  { id: "all", label: "All 10 Courses" },
+                  { id: "all", label: "All Courses" },
                   { id: "1_month_pro", label: "1-Month Pro (5)" },
                   { id: "short_term", label: "2–7 Days Short Term (5)" },
                 ] as const
