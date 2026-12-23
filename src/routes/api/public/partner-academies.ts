@@ -21,7 +21,7 @@ export const Route = createFileRoute("/api/public/partner-academies")({
           const [{ data: globalSettings }, { data: courses }] = await Promise.all([
             admin
               .from("global_settings")
-              .select("common_phone, common_whatsapp, default_superprofile_url, updated_at")
+              .select("common_phone, common_whatsapp, default_superprofile_url, common_footer_logo_url, updated_at")
               .eq("id", 1)
               .maybeSingle(),
             admin

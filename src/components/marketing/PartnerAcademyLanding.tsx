@@ -1222,26 +1222,36 @@ export function PartnerAcademyLanding({
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2.5 group"
             >
-              <div
-                className="flex h-9 w-9 items-center justify-center rounded-lg shadow-sm transition-transform group-hover:scale-105"
-                style={{ backgroundColor: theme.primary_color, color: styles.ctaText }}
-              >
-                <Sparkles className="h-4 w-4" strokeWidth={2.4} />
-              </div>
-              <div className="flex flex-col text-left leading-none">
-                <span
-                  className="text-base font-semibold tracking-tight"
-                  style={{ fontFamily: "var(--pa-heading-font)" }}
-                >
-                  MakeMe<span style={{ color: theme.primary_color }}>Artist</span>
-                </span>
-                <span
-                  className="text-[9px] uppercase tracking-[0.2em]"
-                  style={{ color: styles.mutedText }}
-                >
-                  Official Academy Partner
-                </span>
-              </div>
+              {globalSettings?.common_footer_logo_url ? (
+                <img
+                  src={globalSettings.common_footer_logo_url}
+                  alt="Make Me Artist"
+                  className="h-10 max-w-[200px] object-contain transition-transform group-hover:scale-105"
+                />
+              ) : (
+                <>
+                  <div
+                    className="flex h-9 w-9 items-center justify-center rounded-lg shadow-sm transition-transform group-hover:scale-105"
+                    style={{ backgroundColor: theme.primary_color, color: styles.ctaText }}
+                  >
+                    <Sparkles className="h-4 w-4" strokeWidth={2.4} />
+                  </div>
+                  <div className="flex flex-col text-left leading-none">
+                    <span
+                      className="text-base font-semibold tracking-tight"
+                      style={{ fontFamily: "var(--pa-heading-font)" }}
+                    >
+                      MakeMe<span style={{ color: theme.primary_color }}>Artist</span>
+                    </span>
+                    <span
+                      className="text-[9px] uppercase tracking-[0.2em]"
+                      style={{ color: styles.mutedText }}
+                    >
+                      Official Academy Partner
+                    </span>
+                  </div>
+                </>
+              )}
             </a>
             <p className="text-[11px]" style={{ color: styles.mutedText }}>
               Powered by{" "}

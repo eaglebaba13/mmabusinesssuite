@@ -17,6 +17,7 @@ import {
   Sparkles,
   MessageCircle,
   Inbox,
+  RotateCcw,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -51,15 +52,37 @@ import {
   type GlobalSettingsRow,
   type PartnerAcademyRow,
 } from "@/lib/partner-academy-themes";
+import {
+  clearRouteDraft,
+  readRouteDraft,
+  writeRouteDraft,
+} from "@/lib/route-draft-storage";
+
+const VALID_TABS = ["academies", "studio", "courses", "enquiries", "global"] as const;
+const DRAFT_PREFIX = "mma_draft:/app/partner-academies";
+const FILTERS_DRAFT_KEY = `${DRAFT_PREFIX}:filters`;
+const ACADEMY_MODAL_DRAFT_KEY = `${DRAFT_PREFIX}:academy_modal`;
+const COURSE_MODAL_DRAFT_KEY = `${DRAFT_PREFIX}:course_modal`;
+const GLOBAL_DRAFT_KEY = `${DRAFT_PREFIX}:global`;
 
 export const Route = createFileRoute("/app/partner-academies")({
+  validateSearch: (s: Record<string, unknown>): { tab?: string } => ({
+    tab:
+      typeof s.tab === "string" && (VALID_TABS as readonly string[]).includes(s.tab)
+        ? s.tab
+        : undefined,
+  }),
   head: () => ({ meta: [{ title: "Partner Academies & Style Studio — MMA Suite" }] }),
   component: PartnerAcademiesAdminPage,
 });
 
 function PartnerAcademiesAdminPage() {
+  const { tab: urlTab } = Route.useSearch();
+  const navigate = Route.useNavigate();
   const qc = useQueryClient();
-  const [activeTab, setActiveTab] = React.useState("academies");
+  const hydratedRef = React.useRef(false);
+
+  const [activeTab, setActiveTab] = React.useState(urlTab ?? "academies");
   const [search, setSearch] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState<string>("all");
   const [enquiryBranchFilter, setEnquiryBranchFilter] = React.useState<string>("all");
@@ -76,6 +99,154 @@ function PartnerAcademiesAdminPage() {
   // Course Superprofile Edit Modal state
   const [courseModalOpen, setCourseModalOpen] = React.useState(false);
   const [editingCourse, setEditingCourse] = React.useState<AcademyCourseRow | null>(null);
+
+  const [commonPhone, setCommonPhone] = React.useState("");
+  const [commonWa, setCommonWa] = React.useState("");
+  const [defaultSuperprofile, setDefaultSuperprofile] = React.useState("");
+  const [commonFooterLogoUrl, setCommonFooterLogoUrl] = React.useState("");
+  const [globalDirty, setGlobalDirty] = React.useState(false);
+
+  // Hydrate persisted route filters, open modals & unsaved drafts on mount
+  React.useEffect(() => {
+    const savedFilters = readRouteDraft<{
+      activeTab?: string;
+      search?: string;
+      statusFilter?: string;
+      enquiryBranchFilter?: string;
+      enquirySearch?: string;
+      studioSelectedId?: string | null;
+    }>(FILTERS_DRAFT_KEY);
+
+    if (savedFilters) {
+      if (!urlTab && savedFilters.activeTab && (VALID_TABS as readonly string[]).includes(savedFilters.activeTab)) {
+        setActiveTab(savedFilters.activeTab);
+      }
+      if (typeof savedFilters.search === "string") setSearch(savedFilters.search);
+      if (typeof savedFilters.statusFilter === "string") setStatusFilter(savedFilters.statusFilter);
+      if (typeof savedFilters.enquiryBranchFilter === "string") setEnquiryBranchFilter(savedFilters.enquiryBranchFilter);
+      if (typeof savedFilters.enquirySearch === "string") setEnquirySearch(savedFilters.enquirySearch);
+      if (savedFilters.studioSelectedId !== undefined) setStudioSelectedId(savedFilters.studioSelectedId);
+    }
+
+    const savedAcademyModal = readRouteDraft<{
+      editOpen?: boolean;
+      editing?: Partial<PartnerAcademyRow> | null;
+      slugLocked?: boolean;
+      galleryText?: string;
+      overridesMap?: Record<string, string>;
+    }>(ACADEMY_MODAL_DRAFT_KEY);
+
+    if (savedAcademyModal?.editOpen && savedAcademyModal.editing) {
+      setEditing(savedAcademyModal.editing);
+      setSlugLocked(Boolean(savedAcademyModal.slugLocked));
+      setGalleryText(savedAcademyModal.galleryText ?? "");
+      setOverridesMap(savedAcademyModal.overridesMap ?? {});
+      setEditOpen(true);
+    }
+
+    const savedCourseModal = readRouteDraft<{
+      courseModalOpen?: boolean;
+      editingCourse?: AcademyCourseRow | null;
+    }>(COURSE_MODAL_DRAFT_KEY);
+
+    if (savedCourseModal?.courseModalOpen && savedCourseModal.editingCourse) {
+      setEditingCourse(savedCourseModal.editingCourse);
+      setCourseModalOpen(true);
+    }
+
+    const savedGlobal = readRouteDraft<{
+      dirty?: boolean;
+      commonPhone?: string;
+      commonWa?: string;
+      defaultSuperprofile?: string;
+      commonFooterLogoUrl?: string;
+    }>(GLOBAL_DRAFT_KEY);
+
+    if (savedGlobal?.dirty) {
+      setGlobalDirty(true);
+      setCommonPhone(savedGlobal.commonPhone ?? "");
+      setCommonWa(savedGlobal.commonWa ?? "");
+      setDefaultSuperprofile(savedGlobal.defaultSuperprofile ?? "");
+      setCommonFooterLogoUrl(savedGlobal.commonFooterLogoUrl ?? "");
+    }
+
+    hydratedRef.current = true;
+  }, []);
+
+  React.useEffect(() => {
+    if (urlTab && (VALID_TABS as readonly string[]).includes(urlTab)) {
+      setActiveTab(urlTab);
+    }
+  }, [urlTab]);
+
+  React.useEffect(() => {
+    if (!hydratedRef.current) return;
+    writeRouteDraft(FILTERS_DRAFT_KEY, {
+      activeTab,
+      search,
+      statusFilter,
+      enquiryBranchFilter,
+      enquirySearch,
+      studioSelectedId,
+    });
+  }, [activeTab, search, statusFilter, enquiryBranchFilter, enquirySearch, studioSelectedId]);
+
+  React.useEffect(() => {
+    if (!hydratedRef.current) return;
+    if (editOpen && editing) {
+      writeRouteDraft(ACADEMY_MODAL_DRAFT_KEY, {
+        editOpen: true,
+        editing,
+        slugLocked,
+        galleryText,
+        overridesMap,
+      });
+    }
+  }, [editOpen, editing, slugLocked, galleryText, overridesMap]);
+
+  React.useEffect(() => {
+    if (!hydratedRef.current) return;
+    if (courseModalOpen && editingCourse) {
+      writeRouteDraft(COURSE_MODAL_DRAFT_KEY, {
+        courseModalOpen: true,
+        editingCourse,
+      });
+    }
+  }, [courseModalOpen, editingCourse]);
+
+  React.useEffect(() => {
+    if (!hydratedRef.current || !globalDirty) return;
+    writeRouteDraft(GLOBAL_DRAFT_KEY, {
+      dirty: true,
+      commonPhone,
+      commonWa,
+      defaultSuperprofile,
+      commonFooterLogoUrl,
+    });
+  }, [globalDirty, commonPhone, commonWa, defaultSuperprofile, commonFooterLogoUrl]);
+
+  const handleTabChange = (nextTab: string) => {
+    setActiveTab(nextTab);
+    navigate({
+      search: (prev) => ({ ...prev, tab: nextTab }),
+      replace: true,
+    });
+  };
+
+  const closeAcademyModal = () => {
+    setEditOpen(false);
+    setEditing(null);
+    setSlugLocked(false);
+    setGalleryText("");
+    setOverridesMap({});
+    clearRouteDraft(ACADEMY_MODAL_DRAFT_KEY);
+  };
+
+  const closeCourseModal = () => {
+    setCourseModalOpen(false);
+    setEditingCourse(null);
+    clearRouteDraft(COURSE_MODAL_DRAFT_KEY);
+  };
 
   const globalQuery = useQuery({
     queryKey: ["global-settings-admin"],
@@ -127,16 +298,26 @@ function PartnerAcademiesAdminPage() {
     },
   });
 
-  const [commonPhone, setCommonPhone] = React.useState("");
-  const [commonWa, setCommonWa] = React.useState("");
-  const [defaultSuperprofile, setDefaultSuperprofile] = React.useState("");
-
   React.useEffect(() => {
     if (!globalQuery.data) return;
+    if (globalDirty || readRouteDraft<{ dirty?: boolean }>(GLOBAL_DRAFT_KEY)?.dirty) return;
     setCommonPhone(globalQuery.data.common_phone);
     setCommonWa(globalQuery.data.common_whatsapp);
     setDefaultSuperprofile(globalQuery.data.default_superprofile_url);
-  }, [globalQuery.data]);
+    setCommonFooterLogoUrl(globalQuery.data.common_footer_logo_url ?? "");
+  }, [globalQuery.data, globalDirty]);
+
+  const discardGlobalDraft = () => {
+    setGlobalDirty(false);
+    clearRouteDraft(GLOBAL_DRAFT_KEY);
+    if (globalQuery.data) {
+      setCommonPhone(globalQuery.data.common_phone);
+      setCommonWa(globalQuery.data.common_whatsapp);
+      setDefaultSuperprofile(globalQuery.data.default_superprofile_url);
+      setCommonFooterLogoUrl(globalQuery.data.common_footer_logo_url ?? "");
+    }
+    toast.info("Reverted unsaved global settings draft");
+  };
 
   const saveGlobal = useMutation({
     mutationFn: async () => {
@@ -146,12 +327,15 @@ function PartnerAcademiesAdminPage() {
           common_phone: commonPhone.trim(),
           common_whatsapp: commonWa.trim(),
           default_superprofile_url: defaultSuperprofile.trim(),
+          common_footer_logo_url: commonFooterLogoUrl.trim() || null,
         })
         .eq("id", 1);
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success("Global 1 common number & default Superprofile saved");
+      setGlobalDirty(false);
+      clearRouteDraft(GLOBAL_DRAFT_KEY);
+      toast.success("Global contact settings & footer logo saved");
       qc.invalidateQueries({ queryKey: ["global-settings-admin"] });
       qc.invalidateQueries({ queryKey: ["global-settings-public"] });
     },
@@ -253,7 +437,7 @@ function PartnerAcademiesAdminPage() {
     },
     onSuccess: () => {
       toast.success("Partner academy saved");
-      setEditOpen(false);
+      closeAcademyModal();
       qc.invalidateQueries({ queryKey: ["partner-academies-admin"] });
       qc.invalidateQueries({ queryKey: ["partner-academies-public"] });
     },
@@ -296,7 +480,7 @@ function PartnerAcademiesAdminPage() {
     },
     onSuccess: () => {
       toast.success("Course & Superprofile checkout link updated");
-      setCourseModalOpen(false);
+      closeCourseModal();
       qc.invalidateQueries({ queryKey: ["academy-courses-admin"] });
     },
     onError: (e: any) => toast.error(e?.message ?? "Update failed"),
@@ -348,7 +532,7 @@ function PartnerAcademiesAdminPage() {
         </div>
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
+      <Tabs value={activeTab} onValueChange={handleTabChange}>
         <TabsList className="flex flex-wrap h-auto gap-1">
           <TabsTrigger value="academies">
             <Building2 className="mr-1.5 h-3.5 w-3.5" /> Partner Academies ({academies.length})
@@ -437,7 +621,7 @@ function PartnerAcademiesAdminPage() {
                     className="bg-gradient-gold text-background"
                     onClick={() => {
                       setStudioSelectedId(a.id);
-                      setActiveTab("studio");
+                      handleTabChange("studio");
                     }}
                   >
                     <Palette className="mr-1 h-3 w-3" /> Style Studio
@@ -625,37 +809,102 @@ function PartnerAcademiesAdminPage() {
           </Card>
         </TabsContent>
 
-        {/* TAB 5: Global Single Common Number */}
+        {/* TAB 5: Global Single Common Number & Footer Branding */}
         <TabsContent value="global" className="mt-5 space-y-6">
-          <Card className="glass border-gold/30 p-6 space-y-4">
-            <div className="flex items-center justify-between">
+          <Card className="glass border-gold/30 p-6 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="font-display text-lg">Single Source of Truth — Common Contact Number</h3>
+                <h3 className="font-display text-lg">Single Source of Truth — Common Contact &amp; Footer Branding</h3>
                 <p className="text-xs text-muted-foreground">
-                  Updating this once reflects automatically across every partner landing page (`makemeartist.com/&lt;slug&gt;`) &amp; main footer.
+                  Updating these settings reflects automatically across every partner landing page (`makemeartist.com/&lt;slug&gt;`) &amp; main footer.
                 </p>
               </div>
-              <Badge className="bg-emerald-500/15 text-emerald-400">1 Common Number</Badge>
+              <div className="flex items-center gap-2">
+                {globalDirty && (
+                  <Badge variant="outline" className="border-amber-500/40 bg-amber-500/15 text-amber-300">
+                    Unsaved draft
+                  </Badge>
+                )}
+                <Badge className="bg-emerald-500/15 text-emerald-400">1 Common Number</Badge>
+              </div>
             </div>
+
             <div className="grid gap-4 md:grid-cols-3">
               <div>
                 <Label className="text-xs">Common Admissions Phone *</Label>
-                <Input className="mt-1" value={commonPhone} onChange={(e) => setCommonPhone(e.target.value)} />
+                <Input
+                  className="mt-1"
+                  value={commonPhone}
+                  onChange={(e) => {
+                    setGlobalDirty(true);
+                    setCommonPhone(e.target.value);
+                  }}
+                />
               </div>
               <div>
                 <Label className="text-xs">Common WhatsApp Number *</Label>
-                <Input className="mt-1" value={commonWa} onChange={(e) => setCommonWa(e.target.value)} />
+                <Input
+                  className="mt-1"
+                  value={commonWa}
+                  onChange={(e) => {
+                    setGlobalDirty(true);
+                    setCommonWa(e.target.value);
+                  }}
+                />
               </div>
               <div>
                 <Label className="text-xs">Default Superprofile Checkout URL</Label>
                 <Input
                   className="mt-1"
                   value={defaultSuperprofile}
-                  onChange={(e) => setDefaultSuperprofile(e.target.value)}
+                  onChange={(e) => {
+                    setGlobalDirty(true);
+                    setDefaultSuperprofile(e.target.value);
+                  }}
                 />
               </div>
             </div>
-            <div className="flex justify-end">
+
+            <div className="grid gap-4 md:grid-cols-[1fr_260px] items-start border-t border-border/40 pt-4">
+              <div>
+                <Label className="text-xs">Common MakeMeArtist Footer Logo URL</Label>
+                <Input
+                  className="mt-1 font-mono text-xs"
+                  placeholder="https://... (leave blank to use default MakeMeArtist brand lockup)"
+                  value={commonFooterLogoUrl}
+                  onChange={(e) => {
+                    setGlobalDirty(true);
+                    setCommonFooterLogoUrl(e.target.value);
+                  }}
+                />
+                <p className="mt-1.5 text-[11px] text-muted-foreground">
+                  Displayed on the right-side &ldquo;Powered by Make Me Artist&rdquo; block of all partner academy footers.
+                </p>
+              </div>
+              <div className="rounded-xl border border-border/50 bg-background/50 p-3 text-center">
+                <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-2">
+                  Footer Logo Preview
+                </div>
+                {commonFooterLogoUrl.trim() ? (
+                  <img
+                    src={commonFooterLogoUrl.trim()}
+                    alt="MakeMeArtist Footer Logo Preview"
+                    className="mx-auto h-10 max-w-[200px] object-contain"
+                  />
+                ) : (
+                  <div className="inline-flex items-center gap-2 text-xs font-medium text-gold">
+                    <Sparkles className="h-4 w-4" /> MakeMeArtist (Default Lockup)
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap justify-end gap-2">
+              {globalDirty && (
+                <Button variant="outline" onClick={discardGlobalDraft} disabled={saveGlobal.isPending}>
+                  <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> Discard Draft
+                </Button>
+              )}
               <Button
                 className="bg-gradient-gold text-background shadow-gold"
                 disabled={saveGlobal.isPending}
@@ -670,7 +919,12 @@ function PartnerAcademiesAdminPage() {
       </Tabs>
 
       {/* Edit / Create Partner Academy Dialog */}
-      <Dialog open={editOpen} onOpenChange={setEditOpen}>
+      <Dialog
+        open={editOpen}
+        onOpenChange={(open) => {
+          if (!open) closeAcademyModal();
+        }}
+      >
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-display text-xl">
@@ -779,7 +1033,7 @@ function PartnerAcademiesAdminPage() {
             </div>
           )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditOpen(false)}>Cancel</Button>
+            <Button variant="outline" onClick={closeAcademyModal}>Cancel</Button>
             <Button
               className="bg-gradient-gold text-background shadow-gold"
               disabled={saveAcademy.isPending}
@@ -792,7 +1046,12 @@ function PartnerAcademiesAdminPage() {
       </Dialog>
 
       {/* Edit Course Superprofile Modal */}
-      <Dialog open={courseModalOpen} onOpenChange={setCourseModalOpen}>
+      <Dialog
+        open={courseModalOpen}
+        onOpenChange={(open) => {
+          if (!open) closeCourseModal();
+        }}
+      >
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>Edit Course &amp; Superprofile Link</DialogTitle>
@@ -849,7 +1108,7 @@ function PartnerAcademiesAdminPage() {
             </div>
           )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setCourseModalOpen(false)}>Cancel</Button>
+            <Button variant="outline" onClick={closeCourseModal}>Cancel</Button>
             <Button
               className="bg-gradient-gold text-background"
               disabled={saveCourse.isPending}

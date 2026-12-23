@@ -40,6 +40,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [roles, setRoles] = React.useState<AppRole[]>([]);
   const [loading, setLoading] = React.useState(true);
 
+  const loadedUserIdRef = React.useRef<string | null>(null);
+
   const loadRoles = React.useCallback(async (userId: string) => {
     const { data } = await supabase.from("user_roles").select("role").eq("user_id", userId);
     setRoles((data ?? []).map((r) => r.role as AppRole));
@@ -49,17 +51,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false;
 
     // Auth state listener FIRST
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, newSession) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, newSession) => {
       setSession(newSession);
-      setUser(newSession?.user ?? null);
-      if (newSession?.user) {
+      const nextUser = newSession?.user ?? null;
+
+      if (nextUser) {
+        const isSameUser = loadedUserIdRef.current === nextUser.id;
+        // Avoid unmounting active pages/modals on tab-switch TOKEN_REFRESHED / SIGNED_IN for the same user
+        if (isSameUser) {
+          setUser((prev) => (prev?.id === nextUser.id ? prev : nextUser));
+          if (event === "USER_UPDATED") {
+            setTimeout(() => {
+              if (!cancelled) loadRoles(nextUser.id);
+            }, 0);
+          }
+          return;
+        }
+
+        loadedUserIdRef.current = nextUser.id;
+        setUser(nextUser);
         setLoading(true);
         // defer to avoid deadlock
         setTimeout(async () => {
-          await loadRoles(newSession.user.id);
+          await loadRoles(nextUser.id);
           if (!cancelled) setLoading(false);
         }, 0);
       } else {
+        loadedUserIdRef.current = null;
+        setUser(null);
         setRoles([]);
         setLoading(false);
       }
@@ -68,9 +87,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // THEN initial check
     supabase.auth.getSession().then(async ({ data: { session: existing } }) => {
       setSession(existing);
-      setUser(existing?.user ?? null);
-      if (existing?.user) {
-        await loadRoles(existing.user.id);
+      const existingUser = existing?.user ?? null;
+      loadedUserIdRef.current = existingUser?.id ?? null;
+      setUser(existingUser);
+      if (existingUser) {
+        await loadRoles(existingUser.id);
       }
       if (!cancelled) setLoading(false);
     });

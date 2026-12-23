@@ -4677,6 +4677,7 @@ export type Database = {
       }
       global_settings: {
         Row: {
+          common_footer_logo_url: string | null
           common_phone: string
           common_whatsapp: string
           default_superprofile_url: string
@@ -4684,6 +4685,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          common_footer_logo_url?: string | null
           common_phone?: string
           common_whatsapp?: string
           default_superprofile_url?: string
@@ -4691,6 +4693,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          common_footer_logo_url?: string | null
           common_phone?: string
           common_whatsapp?: string
           default_superprofile_url?: string

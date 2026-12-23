@@ -14,6 +14,7 @@ import { Route as AppRouteImport } from './routes/app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as SignupRouteImport } from './routes/signup'
+import { Route as WebinarsRouteImport } from './routes/webinars'
 import { Route as SlugIndexRouteImport } from './routes/$slug.index'
 import { Route as SlugRoomRouteImport } from './routes/$slug.room'
 import { Route as AcademiesIndexRouteImport } from './routes/academies.index'
@@ -142,6 +143,11 @@ const PricingRoute = PricingRouteImport.update({
 const SignupRoute = SignupRouteImport.update({
   id: '/signup',
   path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WebinarsRoute = WebinarsRouteImport.update({
+  id: '/webinars',
+  path: '/webinars',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SlugIndexRoute = SlugIndexRouteImport.update({
@@ -689,6 +695,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/pricing': typeof PricingRoute
   '/signup': typeof SignupRoute
+  '/webinars': typeof WebinarsRoute
   '/$slug/room': typeof SlugRoomRoute
   '/academies/$slug': typeof AcademiesSlugRoute
   '/api/storage': typeof ApiStorageRoute
@@ -799,6 +806,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/pricing': typeof PricingRoute
   '/signup': typeof SignupRoute
+  '/webinars': typeof WebinarsRoute
   '/$slug/room': typeof SlugRoomRoute
   '/academies/$slug': typeof AcademiesSlugRoute
   '/api/storage': typeof ApiStorageRoute
@@ -904,6 +912,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/pricing': typeof PricingRoute
   '/signup': typeof SignupRoute
+  '/webinars': typeof WebinarsRoute
   '/$slug/room': typeof SlugRoomRoute
   '/academies/$slug': typeof AcademiesSlugRoute
   '/api/storage': typeof ApiStorageRoute
@@ -1017,6 +1026,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/pricing'
     | '/signup'
+    | '/webinars'
     | '/$slug/room'
     | '/academies/$slug'
     | '/api/storage'
@@ -1127,6 +1137,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/pricing'
     | '/signup'
+    | '/webinars'
     | '/$slug/room'
     | '/academies/$slug'
     | '/api/storage'
@@ -1231,6 +1242,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/pricing'
     | '/signup'
+    | '/webinars'
     | '/$slug/room'
     | '/academies/$slug'
     | '/api/storage'
@@ -1343,6 +1355,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   PricingRoute: typeof PricingRoute
   SignupRoute: typeof SignupRoute
+  WebinarsRoute: typeof WebinarsRoute
   SlugRoomRoute: typeof SlugRoomRoute
   AcademiesSlugRoute: typeof AcademiesSlugRoute
   ApiStorageRoute: typeof ApiStorageRoute
@@ -1405,6 +1418,13 @@ declare module '@tanstack/react-router' {
       path: '/signup'
       fullPath: '/signup'
       preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/webinars': {
+      id: '/webinars'
+      path: '/webinars'
+      fullPath: '/webinars'
+      preLoaderRoute: typeof WebinarsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/$slug/': {
@@ -2445,6 +2465,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   PricingRoute: PricingRoute,
   SignupRoute: SignupRoute,
+  WebinarsRoute: WebinarsRoute,
   SlugRoomRoute: SlugRoomRoute,
   AcademiesSlugRoute: AcademiesSlugRoute,
   ApiStorageRoute: ApiStorageRoute,

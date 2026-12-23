@@ -10,9 +10,15 @@ import {
   ExternalLink,
   Send,
   Palette,
+  RotateCcw,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  clearRouteDraft,
+  readRouteDraft,
+  writeRouteDraft,
+} from "@/lib/route-draft-storage";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -41,6 +47,9 @@ interface Props {
   onSelectId: (id: string) => void;
 }
 
+const STUDIO_VIEWPORT_KEY = "mma_draft:/app/partner-academies:studio_viewport";
+const studioDraftKey = (id: string) => `mma_draft:/app/partner-academies:studio:${id}`;
+
 export function ClientThemeStudio({
   academies,
   courses,
@@ -65,17 +74,83 @@ export function ClientThemeStudio({
   const [clientNotes, setClientNotes] = React.useState<string>(
     activeAcademy?.client_notes ?? "",
   );
+  const [dirty, setDirty] = React.useState(false);
+
+  React.useEffect(() => {
+    const savedVp = readRouteDraft<"desktop" | "tablet" | "mobile">(STUDIO_VIEWPORT_KEY);
+    if (savedVp) setViewport(savedVp);
+  }, []);
+
+  const updateViewport = (vp: "desktop" | "tablet" | "mobile") => {
+    setViewport(vp);
+    writeRouteDraft(STUDIO_VIEWPORT_KEY, vp);
+  };
 
   React.useEffect(() => {
     if (!activeAcademy) return;
+    const savedDraft = readRouteDraft<{
+      dirty?: boolean;
+      theme?: PartnerThemeConfig;
+      approvalStatus?: string;
+      approvedBy?: string;
+      clientNotes?: string;
+    }>(studioDraftKey(activeAcademy.id));
+
+    if (savedDraft?.dirty && savedDraft.theme) {
+      setTheme(savedDraft.theme);
+      setApprovalStatus(savedDraft.approvalStatus ?? activeAcademy.approval_status);
+      setApprovedBy(savedDraft.approvedBy ?? "");
+      setClientNotes(savedDraft.clientNotes ?? "");
+      setDirty(true);
+      return;
+    }
+
     setTheme(normalizeThemeConfig(activeAcademy.theme_config));
     setApprovalStatus(activeAcademy.approval_status);
     setApprovedBy(activeAcademy.approved_by ?? "");
     setClientNotes(activeAcademy.client_notes ?? "");
+    setDirty(false);
   }, [activeAcademy?.id, activeAcademy?.updated_at]);
 
+  const persistStudioChange = (patch: {
+    theme?: PartnerThemeConfig;
+    approvalStatus?: string;
+    approvedBy?: string;
+    clientNotes?: string;
+  }) => {
+    if (!activeAcademy) return;
+    const nextTheme = patch.theme ?? theme;
+    const nextStatus = patch.approvalStatus ?? approvalStatus;
+    const nextApprovedBy = patch.approvedBy ?? approvedBy;
+    const nextNotes = patch.clientNotes ?? clientNotes;
+    setDirty(true);
+    writeRouteDraft(studioDraftKey(activeAcademy.id), {
+      dirty: true,
+      theme: nextTheme,
+      approvalStatus: nextStatus,
+      approvedBy: nextApprovedBy,
+      clientNotes: nextNotes,
+    });
+  };
+
+  const updateTheme = (next: PartnerThemeConfig) => {
+    setTheme(next);
+    persistStudioChange({ theme: next });
+  };
+
+  const discardStudioDraft = () => {
+    if (!activeAcademy) return;
+    clearRouteDraft(studioDraftKey(activeAcademy.id));
+    setTheme(normalizeThemeConfig(activeAcademy.theme_config));
+    setApprovalStatus(activeAcademy.approval_status);
+    setApprovedBy(activeAcademy.approved_by ?? "");
+    setClientNotes(activeAcademy.client_notes ?? "");
+    setDirty(false);
+    toast.info("Discarded unsaved theme draft");
+  };
+
   const applyPreset = (presetId: Exclude<ThemePresetId, "custom">) => {
-    setTheme({ ...THEME_PRESETS[presetId].config });
+    updateTheme({ ...THEME_PRESETS[presetId].config });
   };
 
   const saveTheme = useMutation({
@@ -100,6 +175,8 @@ export function ClientThemeStudio({
     },
     onSuccess: (finalStatus) => {
       if (finalStatus) setApprovalStatus(finalStatus);
+      if (activeAcademy) clearRouteDraft(studioDraftKey(activeAcademy.id));
+      setDirty(false);
       toast.success(
         finalStatus === "published"
           ? "Theme saved & published live!"
@@ -199,7 +276,7 @@ export function ClientThemeStudio({
               <Select
                 value={theme.mode}
                 onValueChange={(v) =>
-                  setTheme({ ...theme, preset: "custom", mode: v as "dark" | "light" })
+                  updateTheme({ ...theme, preset: "custom", mode: v as "dark" | "light" })
                 }
               >
                 <SelectTrigger className="mt-1 h-8 text-xs"><SelectValue /></SelectTrigger>
@@ -215,13 +292,13 @@ export function ClientThemeStudio({
                 <input
                   type="color"
                   value={theme.primary_color}
-                  onChange={(e) => setTheme({ ...theme, preset: "custom", primary_color: e.target.value })}
+                  onChange={(e) => updateTheme({ ...theme, preset: "custom", primary_color: e.target.value })}
                   className="h-8 w-10 cursor-pointer rounded border border-border bg-transparent"
                 />
                 <Input
                   className="h-8 font-mono text-[11px]"
                   value={theme.primary_color}
-                  onChange={(e) => setTheme({ ...theme, preset: "custom", primary_color: e.target.value })}
+                  onChange={(e) => updateTheme({ ...theme, preset: "custom", primary_color: e.target.value })}
                 />
               </div>
             </div>
@@ -231,13 +308,13 @@ export function ClientThemeStudio({
                 <input
                   type="color"
                   value={theme.surface_color}
-                  onChange={(e) => setTheme({ ...theme, preset: "custom", surface_color: e.target.value })}
+                  onChange={(e) => updateTheme({ ...theme, preset: "custom", surface_color: e.target.value })}
                   className="h-8 w-10 cursor-pointer rounded border border-border bg-transparent"
                 />
                 <Input
                   className="h-8 font-mono text-[11px]"
                   value={theme.surface_color}
-                  onChange={(e) => setTheme({ ...theme, preset: "custom", surface_color: e.target.value })}
+                  onChange={(e) => updateTheme({ ...theme, preset: "custom", surface_color: e.target.value })}
                 />
               </div>
             </div>
@@ -247,13 +324,13 @@ export function ClientThemeStudio({
                 <input
                   type="color"
                   value={theme.text_color}
-                  onChange={(e) => setTheme({ ...theme, preset: "custom", text_color: e.target.value })}
+                  onChange={(e) => updateTheme({ ...theme, preset: "custom", text_color: e.target.value })}
                   className="h-8 w-10 cursor-pointer rounded border border-border bg-transparent"
                 />
                 <Input
                   className="h-8 font-mono text-[11px]"
                   value={theme.text_color}
-                  onChange={(e) => setTheme({ ...theme, preset: "custom", text_color: e.target.value })}
+                  onChange={(e) => updateTheme({ ...theme, preset: "custom", text_color: e.target.value })}
                 />
               </div>
             </div>
@@ -263,13 +340,13 @@ export function ClientThemeStudio({
                 <input
                   type="color"
                   value={theme.secondary_color}
-                  onChange={(e) => setTheme({ ...theme, preset: "custom", secondary_color: e.target.value })}
+                  onChange={(e) => updateTheme({ ...theme, preset: "custom", secondary_color: e.target.value })}
                   className="h-8 w-10 cursor-pointer rounded border border-border bg-transparent"
                 />
                 <Input
                   className="h-8 font-mono text-[11px]"
                   value={theme.secondary_color}
-                  onChange={(e) => setTheme({ ...theme, preset: "custom", secondary_color: e.target.value })}
+                  onChange={(e) => updateTheme({ ...theme, preset: "custom", secondary_color: e.target.value })}
                 />
               </div>
             </div>
@@ -279,13 +356,13 @@ export function ClientThemeStudio({
                 <input
                   type="color"
                   value={theme.accent_color}
-                  onChange={(e) => setTheme({ ...theme, preset: "custom", accent_color: e.target.value })}
+                  onChange={(e) => updateTheme({ ...theme, preset: "custom", accent_color: e.target.value })}
                   className="h-8 w-10 cursor-pointer rounded border border-border bg-transparent"
                 />
                 <Input
                   className="h-8 font-mono text-[11px]"
                   value={theme.accent_color}
-                  onChange={(e) => setTheme({ ...theme, preset: "custom", accent_color: e.target.value })}
+                  onChange={(e) => updateTheme({ ...theme, preset: "custom", accent_color: e.target.value })}
                 />
               </div>
             </div>
@@ -298,7 +375,7 @@ export function ClientThemeStudio({
             <Label className="text-[11px]">Heading Font</Label>
             <Select
               value={theme.heading_font}
-              onValueChange={(v) => setTheme({ ...theme, preset: "custom", heading_font: v })}
+              onValueChange={(v) => updateTheme({ ...theme, preset: "custom", heading_font: v })}
             >
               <SelectTrigger className="mt-1 h-8 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -310,7 +387,7 @@ export function ClientThemeStudio({
             <Label className="text-[11px]">Body Font</Label>
             <Select
               value={theme.body_font}
-              onValueChange={(v) => setTheme({ ...theme, preset: "custom", body_font: v })}
+              onValueChange={(v) => updateTheme({ ...theme, preset: "custom", body_font: v })}
             >
               <SelectTrigger className="mt-1 h-8 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -322,7 +399,7 @@ export function ClientThemeStudio({
             <Label className="text-[11px]">Corner Radius</Label>
             <Select
               value={theme.border_radius}
-              onValueChange={(v) => setTheme({ ...theme, border_radius: v as any })}
+              onValueChange={(v) => updateTheme({ ...theme, border_radius: v as any })}
             >
               <SelectTrigger className="mt-1 h-8 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -336,7 +413,7 @@ export function ClientThemeStudio({
             <Label className="text-[11px]">Hero Layout</Label>
             <Select
               value={theme.hero_layout}
-              onValueChange={(v) => setTheme({ ...theme, hero_layout: v as any })}
+              onValueChange={(v) => updateTheme({ ...theme, hero_layout: v as any })}
             >
               <SelectTrigger className="mt-1 h-8 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -356,7 +433,13 @@ export function ClientThemeStudio({
               {approvalStatus.replace("_", " ")}
             </Badge>
           </div>
-          <Select value={approvalStatus} onValueChange={setApprovalStatus}>
+          <Select
+            value={approvalStatus}
+            onValueChange={(v) => {
+              setApprovalStatus(v);
+              persistStudioChange({ approvalStatus: v });
+            }}
+          >
             <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="draft">Draft</SelectItem>
@@ -369,14 +452,22 @@ export function ClientThemeStudio({
             className="h-8 text-xs"
             placeholder="Approver / Client Name"
             value={approvedBy}
-            onChange={(e) => setApprovedBy(e.target.value)}
+            onChange={(e) => {
+              const v = e.target.value;
+              setApprovedBy(v);
+              persistStudioChange({ approvedBy: v });
+            }}
           />
           <Textarea
             rows={2}
             className="text-xs"
             placeholder="Client review notes or feedback…"
             value={clientNotes}
-            onChange={(e) => setClientNotes(e.target.value)}
+            onChange={(e) => {
+              const v = e.target.value;
+              setClientNotes(v);
+              persistStudioChange({ clientNotes: v });
+            }}
           />
           <div className="flex gap-2">
             <Button size="sm" variant="outline" className="flex-1 text-[11px]" onClick={copyReviewLink}>
@@ -391,6 +482,18 @@ export function ClientThemeStudio({
         </div>
 
         <div className="flex flex-col gap-2">
+          {dirty && (
+            <div className="flex items-center justify-between rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-300">
+              <span>Unsaved theme draft preserved</span>
+              <button
+                type="button"
+                onClick={discardStudioDraft}
+                className="inline-flex items-center gap-1 underline hover:text-amber-200"
+              >
+                <RotateCcw className="h-3 w-3" /> Discard
+              </button>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-2">
             <Button
               variant="outline"
@@ -431,7 +534,7 @@ export function ClientThemeStudio({
               size="sm"
               variant={viewport === "desktop" ? "default" : "ghost"}
               className="h-7 px-2"
-              onClick={() => setViewport("desktop")}
+              onClick={() => updateViewport("desktop")}
             >
               <Monitor className="h-3.5 w-3.5" />
             </Button>
@@ -439,7 +542,7 @@ export function ClientThemeStudio({
               size="sm"
               variant={viewport === "tablet" ? "default" : "ghost"}
               className="h-7 px-2"
-              onClick={() => setViewport("tablet")}
+              onClick={() => updateViewport("tablet")}
             >
               <Tablet className="h-3.5 w-3.5" />
             </Button>
@@ -447,7 +550,7 @@ export function ClientThemeStudio({
               size="sm"
               variant={viewport === "mobile" ? "default" : "ghost"}
               className="h-7 px-2"
-              onClick={() => setViewport("mobile")}
+              onClick={() => updateViewport("mobile")}
             >
               <Smartphone className="h-3.5 w-3.5" />
             </Button>
