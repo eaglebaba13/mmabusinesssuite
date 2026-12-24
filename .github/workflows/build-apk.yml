@@ -20,12 +20,12 @@ jobs:
           cache-dependency-path: mobile-apk/package-lock.json
 
       - name: Set up Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: "temurin"
           java-version: "21"
 
-      - name: Inspect environment & install Android SDK 37
+      - name: Inspect environment & install Android SDK
         shell: bash
         run: |
           set -euo pipefail
@@ -39,44 +39,90 @@ jobs:
           echo "SDK_ROOT=$SDK_ROOT"
           ls -la "$SDK_ROOT"
 
-          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -maxdepth 3 -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1 || true)"
-          echo "Initial SDKMANAGER=${SDKMANAGER:-<none>}"
-
-          NEED_LATEST_TOOLS=0
-          if [ -z "$SDKMANAGER" ]; then
-            NEED_LATEST_TOOLS=1
+          SDKMANAGER=""
+          if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           else
-            chmod +x "$SDKMANAGER"
-            echo "sdkmanager version: $("$SDKMANAGER" --version 2>&1 || true)"
-            if ! "$SDKMANAGER" --sdk_root="$SDK_ROOT" --list 2>/dev/null | grep -q "platforms;android-37\.0"; then
-              echo "Pre-installed sdkmanager does not list platforms;android-37.0; installing latest commandlinetools..."
-              NEED_LATEST_TOOLS=1
-            fi
+            SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -maxdepth 3 -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1 || true)"
           fi
+          echo "Detected SDKMANAGER=${SDKMANAGER:-<none>}"
 
-          if [ "$NEED_LATEST_TOOLS" -eq 1 ]; then
-            TMP_ZIP="$(mktemp /tmp/cmdline-tools-XXXXXX.zip)"
-            curl -fsSL -o "$TMP_ZIP" "https://dl.google.com/android/repository/commandlinetools-linux-17093898_latest.zip"
+          install_latest_cmdline_tools() {
+            local repo_xml="https://dl.google.com/android/repository/repository2-3.xml"
+            local zip_name
+            zip_name="$(curl -fsSL "$repo_xml" | grep -oE 'commandlinetools-linux-[0-9]+_latest\.zip' | sort -V | tail -n 1 || true)"
+            if [ -z "$zip_name" ]; then
+              echo "ERROR: Could not resolve commandlinetools-linux zip from $repo_xml" >&2
+              exit 1
+            fi
+            local zip_url="https://dl.google.com/android/repository/${zip_name}"
+            echo "Downloading official Android command-line tools: $zip_url"
+            local tmp_zip
+            tmp_zip="$(mktemp /tmp/cmdline-tools-XXXXXX.zip)"
+            curl -fsSL -o "$tmp_zip" "$zip_url"
+            if [ ! -s "$tmp_zip" ]; then
+              echo "ERROR: Downloaded commandlinetools zip is empty" >&2
+              rm -f "$tmp_zip"
+              exit 1
+            fi
+            unzip -tq "$tmp_zip" >/dev/null
             rm -rf "$SDK_ROOT/cmdline-tools/latest-download"
             mkdir -p "$SDK_ROOT/cmdline-tools/latest-download"
-            unzip -q "$TMP_ZIP" -d "$SDK_ROOT/cmdline-tools/latest-download"
+            unzip -q "$tmp_zip" -d "$SDK_ROOT/cmdline-tools/latest-download"
             rm -rf "$SDK_ROOT/cmdline-tools/latest"
             mv "$SDK_ROOT/cmdline-tools/latest-download/cmdline-tools" "$SDK_ROOT/cmdline-tools/latest"
-            rm -rf "$SDK_ROOT/cmdline-tools/latest-download" "$TMP_ZIP"
+            rm -rf "$SDK_ROOT/cmdline-tools/latest-download" "$tmp_zip"
             SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
             chmod +x "$SDKMANAGER"
-            echo "Updated sdkmanager: $SDKMANAGER ($("$SDKMANAGER" --version 2>&1 || true))"
+            echo "Installed sdkmanager: $SDKMANAGER ($("$SDKMANAGER" --version 2>&1 || true))"
+          }
+
+          if [ -z "$SDKMANAGER" ]; then
+            install_latest_cmdline_tools
+          else
+            chmod +x "$SDKMANAGER"
+            echo "Pre-installed sdkmanager version: $("$SDKMANAGER" --version 2>&1 || true)"
+          fi
+
+          SDK_LIST="$("$SDKMANAGER" --sdk_root="$SDK_ROOT" --list 2>&1 || true)"
+          if ! printf '%s\n' "$SDK_LIST" | grep -qE "platforms;android-3[67]"; then
+            echo "Pre-installed sdkmanager did not list Android 36/37 platforms; refreshing commandlinetools..."
+            install_latest_cmdline_tools
+            SDK_LIST="$("$SDKMANAGER" --sdk_root="$SDK_ROOT" --list 2>&1)"
           fi
 
           echo "Available Android 36/37 SDK packages:"
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --list | grep -E "platforms;android-3[67]|build-tools;3[67]" | head -n 20 || true
+          printf '%s\n' "$SDK_LIST" | grep -E "platforms;android-3[67]|build-tools;3[67]" || true
 
           set +o pipefail
           yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
           set -o pipefail
           ls -la "$SDK_ROOT/licenses"
 
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
+          PLATFORM_PKG=""
+          BUILD_TOOLS_PKG=""
+          if printf '%s\n' "$SDK_LIST" | grep -q "platforms;android-37\.0"; then
+            PLATFORM_PKG="platforms;android-37.0"
+            if printf '%s\n' "$SDK_LIST" | grep -q "build-tools;37\.0\.0"; then
+              BUILD_TOOLS_PKG="build-tools;37.0.0"
+            else
+              BUILD_TOOLS_PKG="$(printf '%s\n' "$SDK_LIST" | grep -oE 'build-tools;37\.[0-9]+\.[0-9]+' | sort -V | tail -n 1 || echo 'build-tools;37.0.0')"
+            fi
+          elif printf '%s\n' "$SDK_LIST" | grep -q "platforms;android-37[[:space:]|]"; then
+            PLATFORM_PKG="platforms;android-37"
+            BUILD_TOOLS_PKG="$(printf '%s\n' "$SDK_LIST" | grep -oE 'build-tools;37\.[0-9]+\.[0-9]+' | sort -V | tail -n 1 || echo 'build-tools;37.0.0')"
+          elif printf '%s\n' "$SDK_LIST" | grep -q "platforms;android-36"; then
+            PLATFORM_PKG="platforms;android-36"
+            BUILD_TOOLS_PKG="$(printf '%s\n' "$SDK_LIST" | grep -oE 'build-tools;36\.[0-9]+\.[0-9]+' | sort -V | tail -n 1 || echo 'build-tools;36.0.0')"
+            echo "android-37 unavailable; aligning variables.gradle to compileSdkVersion/targetSdkVersion = 36"
+            sed -i 's/compileSdkVersion = 37/compileSdkVersion = 36/; s/targetSdkVersion = 37/targetSdkVersion = 36/' mobile-apk/android/variables.gradle
+          else
+            echo "ERROR: No Android 36/37 platform found in sdkmanager --list" >&2
+            exit 1
+          fi
+
+          echo "Installing SDK packages: platform-tools $PLATFORM_PKG $BUILD_TOOLS_PKG"
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "$PLATFORM_PKG" "$BUILD_TOOLS_PKG"
 
           ls -la "$SDK_ROOT/platforms"
           ls -la "$SDK_ROOT/build-tools"
