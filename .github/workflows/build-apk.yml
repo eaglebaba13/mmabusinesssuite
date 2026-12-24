@@ -25,40 +25,81 @@ jobs:
           distribution: "temurin"
           java-version: "21"
 
-      - name: Set up Android SDK & install SDK 37
+      - name: Inspect environment & install Android SDK 37
         shell: bash
         run: |
+          set -euo pipefail
+          echo "PWD: $(pwd)"
+          ls -la
+          echo "ANDROID_HOME=${ANDROID_HOME:-<unset>}"
+          echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-<unset>}"
+
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           mkdir -p "$SDK_ROOT"
+          echo "SDK_ROOT=$SDK_ROOT"
+          ls -la "$SDK_ROOT"
+
           SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -maxdepth 3 -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1 || true)"
+          echo "Initial SDKMANAGER=${SDKMANAGER:-<none>}"
+
+          NEED_LATEST_TOOLS=0
           if [ -z "$SDKMANAGER" ]; then
-            TMP_ZIP="$(mktemp /tmp/cmdline-tools-XXXXXX.zip)"
-            curl -fsSL -o "$TMP_ZIP" "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
-            mkdir -p "$SDK_ROOT/cmdline-tools/latest"
-            unzip -q "$TMP_ZIP" -d "$SDK_ROOT/cmdline-tools/tmp"
-            mv "$SDK_ROOT/cmdline-tools/tmp/cmdline-tools/"* "$SDK_ROOT/cmdline-tools/latest/"
-            rm -rf "$SDK_ROOT/cmdline-tools/tmp" "$TMP_ZIP"
-            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+            NEED_LATEST_TOOLS=1
+          else
+            chmod +x "$SDKMANAGER"
+            echo "sdkmanager version: $("$SDKMANAGER" --version 2>&1 || true)"
+            if ! "$SDKMANAGER" --sdk_root="$SDK_ROOT" --list 2>/dev/null | grep -q "platforms;android-37\.0"; then
+              echo "Pre-installed sdkmanager does not list platforms;android-37.0; installing latest commandlinetools..."
+              NEED_LATEST_TOOLS=1
+            fi
           fi
-          chmod +x "$SDKMANAGER"
+
+          if [ "$NEED_LATEST_TOOLS" -eq 1 ]; then
+            TMP_ZIP="$(mktemp /tmp/cmdline-tools-XXXXXX.zip)"
+            curl -fsSL -o "$TMP_ZIP" "https://dl.google.com/android/repository/commandlinetools-linux-17093898_latest.zip"
+            rm -rf "$SDK_ROOT/cmdline-tools/latest-download"
+            mkdir -p "$SDK_ROOT/cmdline-tools/latest-download"
+            unzip -q "$TMP_ZIP" -d "$SDK_ROOT/cmdline-tools/latest-download"
+            rm -rf "$SDK_ROOT/cmdline-tools/latest"
+            mv "$SDK_ROOT/cmdline-tools/latest-download/cmdline-tools" "$SDK_ROOT/cmdline-tools/latest"
+            rm -rf "$SDK_ROOT/cmdline-tools/latest-download" "$TMP_ZIP"
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+            chmod +x "$SDKMANAGER"
+            echo "Updated sdkmanager: $SDKMANAGER ($("$SDKMANAGER" --version 2>&1 || true))"
+          fi
+
+          echo "Available Android 36/37 SDK packages:"
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --list | grep -E "platforms;android-3[67]|build-tools;3[67]" | head -n 20 || true
+
           set +o pipefail
-          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
           set -o pipefail
+          ls -la "$SDK_ROOT/licenses"
+
           "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
+
+          ls -la "$SDK_ROOT/platforms"
+          ls -la "$SDK_ROOT/build-tools"
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
 
       - name: Install mobile-apk dependencies & sync Capacitor
         working-directory: mobile-apk
         run: |
+          pwd
+          ls -la
           npm ci
           npx cap sync android
 
       - name: Build Android Debug APK
         working-directory: mobile-apk/android
         run: |
+          pwd
+          ls -la
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew --version
+          ./gradlew assembleDebug --no-daemon --stacktrace
+          ls -lh app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
