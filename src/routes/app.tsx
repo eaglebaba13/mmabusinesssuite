@@ -3,6 +3,7 @@ import { createFileRoute, Outlet, useNavigate, useRouter, useLocation } from "@t
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app/AppSidebar";
 import { TopBar } from "@/components/app/TopBar";
+import { PwaInstallBanner } from "@/components/app/PwaInstallBanner";
 import { useAuth } from "@/lib/auth-context";
 
 export const Route = createFileRoute("/app")({
@@ -79,6 +80,7 @@ function AppLayout() {
       <div className="flex min-h-screen w-full bg-background">
         <AppSidebar />
         <SidebarInset className="flex flex-1 flex-col">
+          <PwaInstallBanner />
           <TopBar />
           <main className="flex-1 overflow-x-hidden">
             <Outlet />
