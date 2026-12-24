@@ -25,22 +25,22 @@ jobs:
           distribution: "temurin"
           java-version: "21"
 
-      - name: Install Android SDK (deterministic RUNNER_TEMP setup)
+      - name: Install Android SDK 37.0 & build-tools 37.0.0
         shell: bash
         run: |
           set -euxo pipefail
           pwd
           ls -la
           java -version
-          echo "Prev ANDROID_HOME=${ANDROID_HOME:-<unset>} ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-<unset>}"
 
           SDK_ROOT="$RUNNER_TEMP/android-sdk"
           rm -rf "$SDK_ROOT"
           mkdir -p "$SDK_ROOT/cmdline-tools"
 
-          CMDLINE_ZIP="$RUNNER_TEMP/commandlinetools-linux-11076708_latest.zip"
-          curl -fSL --retry 3 --retry-delay 2 -o "$CMDLINE_ZIP" \
-            "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+          # Google's cmdline-tools;latest (channel-0 stable) — required for decimal <api-level>37.0</api-level>
+          CMDLINE_URL="https://dl.google.com/android/repository/commandlinetools-linux-17093898_latest.zip"
+          CMDLINE_ZIP="$RUNNER_TEMP/commandlinetools-linux.zip"
+          curl --fail --location --show-error --retry 3 --retry-delay 2 -o "$CMDLINE_ZIP" "$CMDLINE_URL"
           ls -lh "$CMDLINE_ZIP"
           unzip -q "$CMDLINE_ZIP" -d "$RUNNER_TEMP/cmdline-extract"
           mv "$RUNNER_TEMP/cmdline-extract/cmdline-tools" "$SDK_ROOT/cmdline-tools/latest"
@@ -53,51 +53,14 @@ jobs:
           set +eo pipefail
           yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > "$RUNNER_TEMP/sdk-licenses.log" 2>&1
           LIC_RC=$?
-          echo "sdkmanager --licenses exit code: $LIC_RC"
-          tail -n 20 "$RUNNER_TEMP/sdk-licenses.log" || true
           set -eo pipefail
+          echo "sdkmanager --licenses exit code: $LIC_RC"
           ls -la "$SDK_ROOT/licenses"
 
-          SDK_LIST_FILE="$RUNNER_TEMP/sdk-list.txt"
-          set +e
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --list > "$SDK_LIST_FILE" 2>&1
-          LIST_RC=$?
-          echo "sdkmanager --list exit code: $LIST_RC"
-          set -e
-          if [ "$LIST_RC" -ne 0 ]; then
-            echo "ERROR: sdkmanager --list failed:"
-            cat "$SDK_LIST_FILE"
-            exit "$LIST_RC"
-          fi
-
-          echo "Available Android 36/37 packages:"
-          grep -E "platforms;android-3[67]|build-tools;3[67]" "$SDK_LIST_FILE" || true
-
-          PLATFORM_PKG=""
-          BUILD_TOOLS_PKG=""
-          if grep -q "platforms;android-37\.0[[:space:]|]" "$SDK_LIST_FILE"; then
-            PLATFORM_PKG="platforms;android-37.0"
-            if grep -q "build-tools;37\.0\.0[[:space:]|]" "$SDK_LIST_FILE"; then
-              BUILD_TOOLS_PKG="build-tools;37.0.0"
-            else
-              BUILD_TOOLS_PKG="$(grep -oE 'build-tools;37\.[0-9]+\.[0-9]+' "$SDK_LIST_FILE" | sort -V | tail -n 1 || true)"
-            fi
-          elif grep -q "platforms;android-37[[:space:]|]" "$SDK_LIST_FILE"; then
-            PLATFORM_PKG="platforms;android-37"
-            BUILD_TOOLS_PKG="build-tools;37.0.0"
-          elif grep -q "platforms;android-36[[:space:]|]" "$SDK_LIST_FILE"; then
-            PLATFORM_PKG="platforms;android-36"
-            BUILD_TOOLS_PKG="build-tools;36.0.0"
-            echo "android-37 not available; aligning variables.gradle to SDK 36"
-            sed -i 's/compileSdkVersion = 37/compileSdkVersion = 36/; s/targetSdkVersion = 37/targetSdkVersion = 36/' mobile-apk/android/variables.gradle
-          else
-            echo "ERROR: No Android 36/37 platform found in sdkmanager --list"
-            tail -n 60 "$SDK_LIST_FILE"
-            exit 1
-          fi
-
-          echo "Installing: platform-tools $PLATFORM_PKG $BUILD_TOOLS_PKG"
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "$PLATFORM_PKG" "$BUILD_TOOLS_PKG"
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" \
+            "platform-tools" \
+            "platforms;android-37.0" \
+            "build-tools;37.0.0"
 
           ls -la "$SDK_ROOT/platforms"
           ls -la "$SDK_ROOT/build-tools"
@@ -128,7 +91,8 @@ jobs:
           cat local.properties
           chmod +x gradlew
           ./gradlew --version
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          ./gradlew assembleDebug --no-daemon --stacktrace --warning-mode=summary
+          test -s app/build/outputs/apk/debug/app-debug.apk
           ls -lh app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload Debug APK Artifact
