@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">BesuiteMMA</string>
-    <string name="title_activity_main">BesuiteMMA</string>
+    <string name="app_name">MMA_BeSuite</string>
+    <string name="title_activity_main">MMA_BeSuite</string>
     <string name="package_name">com.makemeartist.besuite</string>
     <string name="custom_url_scheme">com.makemeartist.besuite</string>
 </resources>

@@ -1,11 +1,11 @@
-name: Build BesuiteMMA Android Debug APK
+name: Build MMA_BeSuite Android Debug APK
 
 on:
   workflow_dispatch:
 
 jobs:
   build-android-apk:
-    name: Build BesuiteMMA Debug APK
+    name: Build MMA_BeSuite Debug APK
     runs-on: ubuntu-latest
 
     steps:
@@ -63,7 +63,7 @@ jobs:
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: besuitemma-debug-apk
+          name: mma-besuite-debug-apk
           path: mobile-apk/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30

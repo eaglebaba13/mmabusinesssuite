@@ -1,6 +1,6 @@
 {
-  "name": "BesuiteMMA",
-  "short_name": "BesuiteMMA",
+  "name": "MMA_BeSuite",
+  "short_name": "MMA_BeSuite",
   "description": "Make Me Artist Enterprise CRM, ERP, Academy, Partner Academies & Franchise OS",
   "start_url": "/app",
   "scope": "/",

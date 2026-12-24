@@ -1,4 +1,4 @@
-# BesuiteMMA — Mobile Android APK (Capacitor Wrapper)
+# MMA_BeSuite — Mobile Android APK (Capacitor Wrapper)
 
 This isolated Capacitor Android wrapper loads the live production Coolify app (`https://besuite.makemeartist.com`), so web UI updates deployed to Coolify reflect immediately without rebuilding the APK.
 
@@ -7,8 +7,8 @@ This isolated Capacitor Android wrapper loads the live production Coolify app (`
 - **Android Studio** (with Android SDK Platform 37.0 & Build Tools 37.0.0)
 
 ## Option 1: Download Debug APK from GitHub Actions
-1. Open **Actions → Build BesuiteMMA Android Debug APK → Run workflow** on `main`.
-2. Download the **`besuitemma-debug-apk`** artifact (`app-debug.apk`).
+1. Open **Actions → Build MMA_BeSuite Android Debug APK → Run workflow** on `main`.
+2. Download the **`mma-besuite-debug-apk`** artifact (`app-debug.apk`).
 
 ## Option 2: Build Debug APK via CLI
 ```powershell
