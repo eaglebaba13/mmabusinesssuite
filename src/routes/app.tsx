@@ -80,7 +80,7 @@ function AppLayout() {
         <AppSidebar />
         <SidebarInset className="flex flex-1 flex-col">
           <TopBar />
-          <main className="flex-1 overflow-x-hidden">
+          <main className="flex-1 overflow-x-hidden pb-[calc(1rem+env(safe-area-inset-bottom))]">
             <Outlet />
           </main>
         </SidebarInset>

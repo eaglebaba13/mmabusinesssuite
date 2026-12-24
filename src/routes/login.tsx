@@ -138,7 +138,7 @@ function LoginPage() {
       />
       <div className="absolute inset-0 -z-10 bg-gradient-to-b from-background/60 via-background/85 to-background" />
 
-      <div className="mx-auto flex flex-1 w-full max-w-md flex-col items-center justify-center px-4 py-8">
+      <div className="mx-auto flex flex-1 w-full max-w-md flex-col items-center justify-center px-4 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
         <div className="mb-8">
           <Logo />
         </div>

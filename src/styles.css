@@ -186,6 +186,12 @@
     box-shadow: 0 0 30px -5px color-mix(in oklab, var(--gold) 40%, transparent);
     border-color: color-mix(in oklab, var(--gold) 50%, transparent);
   }
+  .safe-top {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
 }
 
 /* Scrollbar */

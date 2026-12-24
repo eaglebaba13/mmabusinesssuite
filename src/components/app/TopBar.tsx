@@ -34,8 +34,9 @@ export function TopBar() {
   };
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-border/40 bg-background/80 px-4 backdrop-blur-xl md:px-6">
-      <div className="flex items-center gap-3">
+    <header className="sticky top-0 z-30 border-b border-border/40 bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+      <div className="flex h-14 items-center justify-between gap-3 px-4 md:px-6">
+        <div className="flex items-center gap-3">
         <SidebarTrigger />
         {!isFranchiseeOnly && (
           <div className="hidden items-center gap-2 md:flex">
@@ -92,6 +93,7 @@ export function TopBar() {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+      </div>
       </div>
     </header>
   );
