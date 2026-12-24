@@ -6,7 +6,6 @@ import appCss from "../styles.css?url";
 import { AuthProvider } from "@/lib/auth-context";
 import { ModeProvider } from "@/lib/mode-context";
 import { Toaster } from "@/components/ui/sonner";
-import { initPwaInstallListeners } from "@/components/app/PwaInstallBanner";
 
 interface RouterContext {
   queryClient: QueryClient;
@@ -109,10 +108,7 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
   React.useEffect(() => {
-    if (typeof window === "undefined") return;
-    initPwaInstallListeners();
-
-    if (!("serviceWorker" in navigator)) return;
+    if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
     const isSecureOrigin =
       window.location.protocol === "https:" ||
       window.location.hostname === "localhost" ||
