@@ -16,6 +16,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useMode } from "@/lib/mode-context";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
+import { AppDownloadButtons } from "@/components/app/AppDownloadButtons";
 
 export function TopBar() {
   const { user, roles, signOut, isAdmin, hasRole } = useAuth();
@@ -41,13 +42,14 @@ export function TopBar() {
             <Search className="h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search leads, franchisees, tickets…"
-              className="h-9 w-[320px] border-0 bg-card/40 focus-visible:ring-1 focus-visible:ring-gold/40"
+              className="h-9 w-[180px] border-0 bg-card/40 focus-visible:ring-1 focus-visible:ring-gold/40 lg:w-[230px] 2xl:w-[300px]"
             />
           </div>
         )}
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5 sm:gap-2">
+        <AppDownloadButtons compact />
         <ModeToggle />
         <Button variant="ghost" size="icon" className="relative">
           <Bell className="h-4 w-4" />

@@ -4,6 +4,7 @@ import { Eye, EyeOff, KeyRound, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { Logo } from "@/components/brand/Logo";
 import { PwaInstallBanner } from "@/components/app/PwaInstallBanner";
+import { AppDownloadButtons } from "@/components/app/AppDownloadButtons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -264,7 +265,13 @@ function LoginPage() {
             </>
           )}
         </div>
-        <Link to="/" className="mt-6 text-xs text-muted-foreground hover:text-foreground">
+        <div className="mt-5 flex flex-col items-center gap-2">
+          <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
+            Direct App Downloads
+          </span>
+          <AppDownloadButtons className="flex-wrap justify-center" />
+        </div>
+        <Link to="/" className="mt-5 text-xs text-muted-foreground hover:text-foreground">
           ← Back to home
         </Link>
       </div>
