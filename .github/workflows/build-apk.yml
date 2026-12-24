@@ -48,22 +48,27 @@ jobs:
 
           SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           chmod +x "$SDKMANAGER"
+          export ANDROID_HOME="$SDK_ROOT"
+          export ANDROID_SDK_ROOT="$SDK_ROOT"
           "$SDKMANAGER" --version
+
+          mkdir -p "$SDK_ROOT/licenses"
+          ls -la "$SDK_ROOT"
 
           set +eo pipefail
           yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > "$RUNNER_TEMP/sdk-licenses.log" 2>&1
           LIC_RC=$?
           set -eo pipefail
           echo "sdkmanager --licenses exit code: $LIC_RC"
-          ls -la "$SDK_ROOT/licenses"
+          cat "$RUNNER_TEMP/sdk-licenses.log" || true
+          ls -la "$SDK_ROOT/licenses" || true
 
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" \
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install \
             "platform-tools" \
             "platforms;android-37.0" \
             "build-tools;37.0.0"
 
-          ls -la "$SDK_ROOT/platforms"
-          ls -la "$SDK_ROOT/build-tools"
+          ls -la "$SDK_ROOT/platforms" "$SDK_ROOT/build-tools"
 
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
