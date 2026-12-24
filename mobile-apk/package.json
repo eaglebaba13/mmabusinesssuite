@@ -1,0 +1,18 @@
+{
+  "name": "mma-suite-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Capacitor Android wrapper pointing to https://besuite.makemeartist.com",
+  "scripts": {
+    "cap:sync": "cap sync android",
+    "cap:open": "cap open android",
+    "apk:debug": "cd android && gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1"
+  }
+}
