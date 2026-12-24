@@ -1,0 +1,49 @@
+{
+  "name": "mma-besuite-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MMA_BeSuite Desktop Application for Windows",
+  "main": "main.js",
+  "author": "Make Me Artist",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.makemeartist.besuite",
+    "productName": "MMA_BeSuite",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "offline.html",
+      "build/icon.ico"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "artifactName": "MMA_BeSuite-Setup.${ext}",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "MMA_BeSuite"
+    }
+  }
+}
